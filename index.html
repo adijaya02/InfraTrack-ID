@@ -414,10 +414,11 @@
                   type="text"
                   id="searchUpsSelectInput"
                   oninput="filterUpsSelectOptions()"
-                  placeholder="Cari kode/nama UPS (misal: UPS001)..."
+                  placeholder="Ketik kode/nama UPS lalu pilih di dropdown..."
                   class="w-full min-h-[40px] pl-9 pr-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
+              <p id="upsSearchCount" class="text-xs font-semibold text-indigo-700 hidden"></p>
               <p id="upsFilterHint" class="text-xs text-slate-500"></p>
             </div>
           </div>
@@ -1966,15 +1967,38 @@
         .trim()
         .toLowerCase();
       const currentSelected = document.getElementById('fieldUpsId').value;
+      const countEl = document.getElementById('upsSearchCount');
 
       const matched = !q
         ? upsSelectCandidates
         : upsSelectCandidates.filter((u) => {
             const text = `${u.code || ''} ${u.name || ''} ${u.location || ''}`.toLowerCase();
-            return text.includes(q) || u.id === currentSelected;
+            return text.includes(q);
           });
 
-      renderUpsSelectOptions(matched, currentSelected);
+      const nextSelected = !q
+        ? currentSelected
+        : matched.length > 0
+          ? matched[0].id
+          : '';
+
+      renderUpsSelectOptions(matched, nextSelected);
+      if (nextSelected && nextSelected !== currentSelected) {
+        onUpsUnitSelected();
+      }
+
+      if (countEl) {
+        if (!q) {
+          countEl.classList.add('hidden');
+          countEl.textContent = '';
+        } else {
+          countEl.classList.remove('hidden');
+          countEl.textContent =
+            matched.length > 0
+              ? `Ditemukan ${matched.length} UPS cocok dengan "${q}"`
+              : `Tidak ada UPS cocok dengan "${q}" pada daftar saat ini`;
+        }
+      }
     }
 
     function populateUpsSelect(selectedUpsId = '', excludeDeviceId = null) {
@@ -1988,6 +2012,12 @@
             const usage = getUpsUsageCount(u.id, excludeDeviceId);
             return u.id === selectedUpsId || usage === 0;
           });
+
+      const countEl = document.getElementById('upsSearchCount');
+      if (countEl) {
+        countEl.classList.add('hidden');
+        countEl.textContent = '';
+      }
 
       renderUpsSelectOptions(upsSelectCandidates, selectedUpsId);
 
@@ -2003,9 +2033,9 @@
 
       if (hintEl) {
         if (showAllUpsOptions) {
-          hintEl.textContent = `Menampilkan seluruh ${allUps.length} UPS. Gunakan kolom cari di atas untuk memilih UPS yang dipakai 2 perangkat.`;
+          hintEl.textContent = `Menampilkan seluruh ${allUps.length} UPS. Ketik kode/nama UPS di kolom cari untuk menyaring.`;
         } else if (hiddenCount > 0) {
-          hintEl.textContent = `${hiddenCount} UPS yang sudah terhubung disembunyikan. Klik "Tampilkan Semua" bila 1 UPS membackup 2 perangkat.`;
+          hintEl.textContent = `${hiddenCount} UPS terhubung disembunyikan. Klik "Tampilkan Semua" jika 1 UPS membackup 2 perangkat.`;
         } else {
           hintEl.textContent = 'Menampilkan UPS yang belum terhubung ke perangkat utama.';
         }
