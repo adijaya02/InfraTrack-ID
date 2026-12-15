@@ -450,6 +450,16 @@
       return status || 'Normal';
     }
 
+    function normalizeUpsStatus(rawStatus, category = 'Komputer') {
+      if (!rawStatus) {
+        return category === 'Panel' ? 'Belum Ada UPS' : 'Belum Isi UPS';
+      }
+      if (rawStatus === 'Sudah Isi UPS (Normal)' || rawStatus === 'Sudah Ada UPS (Normal)') {
+        return 'UPS Normal';
+      }
+      return rawStatus;
+    }
+
     function detectCategoryFromCode(rawCode) {
       const cleaned = String(rawCode || '').trim().toUpperCase();
       if (!cleaned) return null;
@@ -887,12 +897,12 @@
       }
 
       const upsObj = device.ups_id ? getDeviceById(device.ups_id) : null;
-      const status = device.ups_status || (device.category === 'Panel' ? 'Belum Ada UPS' : 'Belum Isi UPS');
+      const status = normalizeUpsStatus(device.ups_status, device.category);
       const queryLower = document.getElementById('searchInput').value.trim().toLowerCase();
 
       let badgeClass = 'bg-orange-50 text-orange-800 border-orange-200 font-medium';
-      if (status.includes('Normal')) {
-        badgeClass = 'bg-emerald-50 text-emerald-800 border-emerald-200 font-medium';
+      if (status === 'UPS Normal' || status.includes('Normal')) {
+        badgeClass = 'bg-emerald-50 text-emerald-800 border-emerald-200 font-semibold';
       } else if (status === 'UPS Rusak') {
         badgeClass = 'bg-rose-50 text-rose-800 border-rose-200 font-bold';
       }
@@ -905,7 +915,7 @@
 
       return `
         <div class="space-y-1.5">
-          <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm border ${badgeClass}">
+          <span class="inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-lg text-xs sm:text-sm border ${badgeClass}">
             ${escapeHtml(status)}
           </span>
           ${
@@ -979,6 +989,7 @@
           d.status,
           getStatusLabel(d.status),
           d.ups_status,
+          normalizeUpsStatus(d.ups_status, d.category),
           d.notes,
           ...relatedLabels
         ]
@@ -1607,7 +1618,6 @@
 
     function onUpsUnitSelected() {
       const upsId = document.getElementById('fieldUpsId').value;
-      const cat = document.getElementById('fieldCategory').value;
       if (!upsId) return;
 
       const upsObj = getDeviceById(upsId);
@@ -1615,7 +1625,7 @@
       if (upsObj && upsObj.status === 'Rusak') {
         statusSelect.value = 'UPS Rusak';
       } else {
-        statusSelect.value = cat === 'Panel' ? 'Sudah Ada UPS (Normal)' : 'UPS Normal';
+        statusSelect.value = 'UPS Normal';
       }
     }
 
@@ -1725,20 +1735,20 @@
         if (cat === 'Panel') {
           upsSelect.innerHTML = `
             <option value="Belum Ada UPS">Belum Ada UPS</option>
-            <option value="Sudah Ada UPS (Normal)">Sudah Ada UPS (Normal)</option>
+            <option value="UPS Normal">UPS Normal</option>
             <option value="UPS Rusak">UPS Rusak</option>
           `;
         } else {
           upsSelect.innerHTML = `
             <option value="Belum Isi UPS">Belum Isi UPS</option>
-            <option value="Sudah Isi UPS (Normal)">Sudah Isi UPS (Normal)</option>
+            <option value="UPS Normal">UPS Normal</option>
             <option value="UPS Rusak">UPS Rusak</option>
           `;
         }
 
         populateUpsSelect(editingDevice?.ups_id || '');
         if (editingDevice?.ups_status) {
-          upsSelect.value = editingDevice.ups_status;
+          upsSelect.value = normalizeUpsStatus(editingDevice.ups_status, cat);
         }
         onUpsStatusChange();
       }
@@ -1830,7 +1840,6 @@
           throw new Error(json.error || 'Gagal menyimpan data.');
         }
 
-        // Cek jika backend (/api/devices) masih mereset status baru ke Normal
         if (json.device && json.device.status && json.device.status !== chosenStatus) {
           alert(
             `Perhatian: Anda memilih status "${getStatusLabel(chosenStatus)}", tetapi server menyimpannya sebagai "${json.device.status}". Pastikan file api/devices.js sudah mengizinkan status "Service" dan "Disposal".`
@@ -1883,6 +1892,9 @@
       const headers = ['Kode Aset', 'Nama', 'Kategori', 'Lokasi', 'PIC', 'Status Unit', 'Status UPS', 'Unit UPS', 'Koneksi / Isi', 'Catatan'];
       const rows = devices.map((d) => {
         const upsName = d.ups_id ? getDeviceLabelById(d.ups_id) || '' : '';
+        const upsStatusText = PRIMARY_CATEGORIES.includes(d.category)
+          ? normalizeUpsStatus(d.ups_status, d.category)
+          : '';
         const rels = [
           ...(d.connected_monitors || []).map((id) => `Monitor: ${getDeviceLabelById(id) || id}`),
           ...(d.connected_printers || []).map((id) => `Printer: ${getDeviceLabelById(id) || id}`),
@@ -1890,7 +1902,7 @@
           ...(d.panel_manual_items || [])
         ].join('; ');
 
-        return [d.code, d.name, d.category, d.location, d.pic, getStatusLabel(d.status), d.ups_status, upsName, rels, d.notes]
+        return [d.code, d.name, d.category, d.location, d.pic, getStatusLabel(d.status), upsStatusText, upsName, rels, d.notes]
           .map((v) => `"${String(v || '').replace(/"/g, '""')}"`)
           .join(',');
       });
