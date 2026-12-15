@@ -71,7 +71,7 @@
   </header>
 
   <!-- Main Content -->
-  <main class="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-5 lg:py-8 flex-1 space-y-5 lg:space-y-7">
+  <main class="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-5 lg:py-8 flex-1 space-y-5 lg:space-y-6">
 
     <!-- Banner Error Backend -->
     <div id="errorBanner" class="hidden bg-rose-50 border border-rose-200 text-rose-800 p-4 lg:p-5 rounded-2xl text-sm lg:text-base flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -85,61 +85,97 @@
       <button onclick="fetchDevices()" class="min-h-[42px] px-4 py-2 bg-rose-600 text-white text-sm font-semibold rounded-xl hover:bg-rose-700 shrink-0">Coba Lagi</button>
     </div>
 
-    <!-- Kartu Statistik & Filter Cepat -->
+    <!-- Kartu Statistik Ringkas -->
     <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 lg:gap-5">
-      <button onclick="setQuickFilter('ALL')" id="card-ALL" class="stat-card text-left bg-white p-4 sm:p-5 lg:p-6 rounded-2xl border border-slate-200 hover:border-indigo-400 transition shadow-sm ring-2 ring-indigo-500 bg-indigo-50/40">
+      <button onclick="applyStatShortcut('UTAMA_ALL')" id="card-UTAMA_ALL" class="stat-card text-left bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 hover:border-indigo-400 transition shadow-sm ring-2 ring-indigo-500 bg-indigo-50/40">
         <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
-          <span>Total Perangkat</span>
-          <i data-lucide="layers" class="w-5 h-5 text-indigo-600 shrink-0"></i>
+          <span>Perangkat Utama</span>
+          <i data-lucide="server" class="w-5 h-5 text-indigo-600 shrink-0"></i>
         </div>
-        <p id="statTotal" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 mt-2">0</p>
+        <p id="statUtama" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 mt-1.5">0</p>
+        <p class="text-[11px] sm:text-xs text-slate-500 mt-1">Komputer & Panel</p>
       </button>
 
-      <button onclick="setQuickFilter('NORMAL')" id="card-NORMAL" class="stat-card text-left bg-white p-4 sm:p-5 lg:p-6 rounded-2xl border border-slate-200 hover:border-emerald-400 transition shadow-sm">
+      <button onclick="applyStatShortcut('ONLY_KOMPUTER')" id="card-ONLY_KOMPUTER" class="stat-card text-left bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 hover:border-sky-400 transition shadow-sm">
         <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
-          <span>Status Normal</span>
-          <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0"></i>
+          <span>Komputer</span>
+          <i data-lucide="monitor-smartphone" class="w-5 h-5 text-sky-600 shrink-0"></i>
         </div>
-        <p id="statNormal" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-emerald-600 mt-2">0</p>
+        <p id="statKomputer" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-sky-600 mt-1.5">0</p>
+        <p class="text-[11px] sm:text-xs text-slate-500 mt-1">Unit PC / Workstation</p>
       </button>
 
-      <button onclick="setQuickFilter('STANDBY')" id="card-STANDBY" class="stat-card text-left bg-white p-4 sm:p-5 lg:p-6 rounded-2xl border border-slate-200 hover:border-amber-400 transition shadow-sm">
+      <button onclick="applyStatShortcut('ONLY_PANEL')" id="card-ONLY_PANEL" class="stat-card text-left bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 hover:border-purple-400 transition shadow-sm">
         <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
-          <span>Standby</span>
-          <i data-lucide="pause-circle" class="w-5 h-5 text-amber-500 shrink-0"></i>
+          <span>Panel</span>
+          <i data-lucide="box" class="w-5 h-5 text-purple-600 shrink-0"></i>
         </div>
-        <p id="statStandby" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-amber-600 mt-2">0</p>
+        <p id="statPanel" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-purple-600 mt-1.5">0</p>
+        <p class="text-[11px] sm:text-xs text-slate-500 mt-1">Box / Rack Panel</p>
       </button>
 
-      <button onclick="setQuickFilter('RUSAK')" id="card-RUSAK" class="stat-card text-left bg-white p-4 sm:p-5 lg:p-6 rounded-2xl border border-slate-200 hover:border-rose-400 transition shadow-sm">
-        <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
-          <span>Perangkat Rusak</span>
-          <i data-lucide="wrench" class="w-5 h-5 text-rose-600 shrink-0"></i>
-        </div>
-        <p id="statRusak" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-rose-600 mt-2">0</p>
-      </button>
-
-      <button onclick="setQuickFilter('NO_UPS')" id="card-NO_UPS" class="stat-card text-left bg-white p-4 sm:p-5 lg:p-6 rounded-2xl border border-slate-200 hover:border-orange-400 transition shadow-sm">
+      <button onclick="applyStatShortcut('NO_UPS')" id="card-NO_UPS" class="stat-card text-left bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 hover:border-orange-400 transition shadow-sm">
         <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
           <span>Belum Isi UPS</span>
           <i data-lucide="battery-warning" class="w-5 h-5 text-orange-500 shrink-0"></i>
         </div>
-        <p id="statNoUps" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-orange-600 mt-2">0</p>
+        <p id="statNoUps" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-orange-600 mt-1.5">0</p>
+        <p class="text-[11px] sm:text-xs text-slate-500 mt-1">Perlu backup daya</p>
       </button>
 
-      <button onclick="setQuickFilter('UPS_BROKEN')" id="card-UPS_BROKEN" class="stat-card text-left bg-white p-4 sm:p-5 lg:p-6 rounded-2xl border border-slate-200 hover:border-red-500 transition shadow-sm">
+      <button onclick="applyStatShortcut('UPS_BROKEN')" id="card-UPS_BROKEN" class="stat-card text-left bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 hover:border-red-500 transition shadow-sm">
         <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
           <span>UPS Rusak</span>
           <i data-lucide="zap-off" class="w-5 h-5 text-red-600 shrink-0"></i>
         </div>
-        <p id="statUpsBroken" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-red-600 mt-2">0</p>
+        <p id="statUpsBroken" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-red-600 mt-1.5">0</p>
+        <p class="text-[11px] sm:text-xs text-slate-500 mt-1">Perlu perbaikan UPS</p>
+      </button>
+
+      <button onclick="applyStatShortcut('RUSAK')" id="card-RUSAK" class="stat-card text-left bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 hover:border-rose-400 transition shadow-sm">
+        <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
+          <span>Unit Rusak</span>
+          <i data-lucide="wrench" class="w-5 h-5 text-rose-600 shrink-0"></i>
+        </div>
+        <p id="statRusak" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-rose-600 mt-1.5">0</p>
+        <p class="text-[11px] sm:text-xs text-slate-500 mt-1">Semua kategori</p>
       </button>
     </section>
 
-    <!-- Tab Kategori & Pencarian -->
-    <section class="bg-white p-4 lg:p-5 rounded-2xl border border-slate-200 shadow-sm">
-      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <div id="categoryTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 xl:pb-0"></div>
+    <!-- Menu Pemisah: Perangkat Utama vs Perangkat Pendukung + Filter & Pencarian -->
+    <section class="bg-white p-4 lg:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+      <!-- Baris 1: Switcher Menu Utama -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-200">
+        <div class="grid grid-cols-2 sm:inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200/80 gap-1">
+          <button
+            id="tabMainUtama"
+            onclick="switchMainTab('UTAMA')"
+            class="min-h-[42px] px-4 lg:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-white text-indigo-700 shadow-sm"
+          >
+            <i data-lucide="server" class="w-4 h-4 shrink-0"></i>
+            <span>Perangkat Utama</span>
+            <span id="badgeCountUtama" class="px-2 py-0.5 rounded-full text-xs bg-indigo-100 text-indigo-700">0</span>
+          </button>
+
+          <button
+            id="tabMainPendukung"
+            onclick="switchMainTab('PENDUKUNG')"
+            class="min-h-[42px] px-4 lg:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900"
+          >
+            <i data-lucide="cpu" class="w-4 h-4 shrink-0"></i>
+            <span>Perangkat Pendukung</span>
+            <span id="badgeCountPendukung" class="px-2 py-0.5 rounded-full text-xs bg-slate-200 text-slate-700">0</span>
+          </button>
+        </div>
+
+        <p id="tabHelperText" class="text-xs sm:text-sm text-slate-500">
+          Klik baris atau tombol <strong>Detail</strong> pada Komputer / Panel untuk melihat Monitor, Printer, Switch & isi di dalamnya.
+        </p>
+      </div>
+
+      <!-- Baris 2: Sub-Filter Kategori & Kolom Pencarian -->
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
+        <div id="subCategoryTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 xl:pb-0"></div>
 
         <div class="relative w-full xl:w-96 shrink-0">
           <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
@@ -147,35 +183,25 @@
             type="text"
             id="searchInput"
             oninput="renderViews()"
-            placeholder="Cari kode, nama, lokasi, PIC, isi panel..."
-            class="w-full min-h-[46px] pl-11 pr-4 py-2.5 text-base border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            placeholder="Cari kode, nama, lokasi, PIC, atau isi perangkat..."
+            class="w-full min-h-[44px] pl-11 pr-4 py-2 text-base border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
         </div>
       </div>
     </section>
 
-    <!-- TAMPILAN MOBILE / HP (< 1024px): Daftar Kartu Mudah Dibaca -->
+    <!-- TAMPILAN MOBILE / HP (< 1024px): Daftar Kartu -->
     <section id="mobileCardsContainer" class="lg:hidden space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400 text-base">
         Memuat data inventaris dari Supabase...
       </div>
     </section>
 
-    <!-- TAMPILAN KOMPUTER / LAYAR BESAR (>= 1024px): Tabel Lebar & Lega -->
+    <!-- TAMPILAN KOMPUTER / LAYAR BESAR (>= 1024px): Tabel Ringkas -->
     <section class="hidden lg:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-slate-50 border-b border-slate-200 text-xs xl:text-sm font-bold text-slate-600 uppercase tracking-wider">
-              <th class="py-4 px-6 w-[22%]">Kode & Perangkat</th>
-              <th class="py-4 px-5 w-[10%]">Kategori</th>
-              <th class="py-4 px-5 w-[15%]">Lokasi & PIC</th>
-              <th class="py-4 px-5 w-[26%]">Koneksi & Isi Perangkat</th>
-              <th class="py-4 px-5 w-[13%]">Status UPS</th>
-              <th class="py-4 px-5 w-[8%]">Status</th>
-              <th class="py-4 px-6 text-right w-[6%]">Aksi</th>
-            </tr>
-          </thead>
+          <thead id="tableHead"></thead>
           <tbody id="tableBody" class="divide-y divide-slate-200 text-base">
             <tr>
               <td colspan="7" class="py-16 text-center text-slate-400 text-base">Memuat data inventaris dari Supabase...</td>
@@ -186,7 +212,45 @@
     </section>
   </main>
 
-  <!-- Modal Form Tambah / Edit Perangkat -->
+  <!-- MODAL DETAIL PERANGKAT UTAMA (Muncul saat klik Komputer / Panel) -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-6 overflow-y-auto">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden max-h-[94vh] flex flex-col">
+      <!-- Header Detail -->
+      <div class="px-5 sm:px-7 py-4 sm:py-5 border-b border-slate-200 flex items-start justify-between gap-4 bg-slate-50 shrink-0">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="detailCode" class="font-mono text-sm font-extrabold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200"></span>
+            <span id="detailCategory" class="px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold bg-slate-200/80 text-slate-800"></span>
+            <span id="detailStatusBadge"></span>
+          </div>
+          <h2 id="detailName" class="text-xl sm:text-2xl font-extrabold text-slate-900"></h2>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-slate-600">
+            <span class="inline-flex items-center gap-1.5"><i data-lucide="map-pin" class="w-4 h-4 text-slate-400"></i> <strong id="detailLocation" class="text-slate-800"></strong></span>
+            <span class="inline-flex items-center gap-1.5"><i data-lucide="user" class="w-4 h-4 text-slate-400"></i> PIC: <strong id="detailPic" class="text-slate-800"></strong></span>
+          </div>
+        </div>
+        <button onclick="closeDetailModal()" class="min-h-[42px] min-w-[42px] flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 rounded-xl transition shrink-0">
+          <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+      </div>
+
+      <!-- Body Detail (Diisi dinamis oleh JS) -->
+      <div id="detailBody" class="p-5 sm:p-7 space-y-6 overflow-y-auto flex-1"></div>
+
+      <!-- Footer Detail -->
+      <div class="px-5 sm:px-7 py-4 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 shrink-0">
+        <button type="button" onclick="closeDetailModal()" class="min-h-[46px] px-5 py-2.5 text-sm sm:text-base font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-100">
+          Tutup
+        </button>
+        <button type="button" id="detailEditBtn" class="min-h-[46px] px-5 py-2.5 text-sm sm:text-base font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-sm inline-flex items-center justify-center gap-2">
+          <i data-lucide="pencil" class="w-4 h-4"></i>
+          <span>Edit Perangkat & Koneksi</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL FORM TAMBAH / EDIT PERANGKAT -->
   <div id="deviceModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-6 overflow-y-auto">
     <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden max-h-[95vh] sm:max-h-[90vh] flex flex-col">
       <div class="px-5 sm:px-7 py-4 sm:py-5 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0">
@@ -203,13 +267,17 @@
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1.5">Kategori Perangkat *</label>
             <select id="fieldCategory" onchange="onCategoryChange()" required class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500">
-              <option value="Komputer">Komputer</option>
-              <option value="Monitor">Monitor</option>
-              <option value="Printer">Printer</option>
-              <option value="UPS">UPS</option>
-              <option value="Panel">Panel</option>
-              <option value="Switch">Switch</option>
-              <option value="Lainnya">Lainnya</option>
+              <optgroup label="Perangkat Utama">
+                <option value="Komputer">Komputer</option>
+                <option value="Panel">Panel</option>
+              </optgroup>
+              <optgroup label="Perangkat Pendukung & Stok">
+                <option value="Monitor">Monitor</option>
+                <option value="Printer">Printer</option>
+                <option value="Switch">Switch</option>
+                <option value="UPS">UPS</option>
+                <option value="Lainnya">Lainnya</option>
+              </optgroup>
             </select>
           </div>
 
@@ -313,7 +381,8 @@
 
   <script>
     const API_ENDPOINT = '/api/devices';
-    const CATEGORIES = ['Semua', 'Komputer', 'Monitor', 'Printer', 'UPS', 'Panel', 'Switch', 'Lainnya'];
+    const PRIMARY_CATEGORIES = ['Komputer', 'Panel'];
+    const SUPPORT_CATEGORIES = ['Monitor', 'Printer', 'Switch', 'UPS', 'Lainnya'];
     const PREFIX_MAP = {
       Komputer: 'KOM',
       Monitor: 'MON',
@@ -325,8 +394,9 @@
     };
 
     let devices = [];
-    let activeCategory = 'Semua';
-    let quickFilter = 'ALL';
+    let mainTab = 'UTAMA'; // 'UTAMA' | 'PENDUKUNG'
+    let subCategory = 'Semua';
+    let quickFilter = 'ALL'; // 'ALL' | 'NO_UPS' | 'UPS_BROKEN' | 'RUSAK' | 'UNASSIGNED'
     let tempManualItems = [];
 
     function escapeHtml(str) {
@@ -377,7 +447,7 @@
         devices = json.devices || [];
         setBackendState('connected');
         updateStats();
-        renderCategoryTabs();
+        renderSubCategoryTabs();
         renderViews();
       } catch (err) {
         setBackendState('error', err.message);
@@ -402,62 +472,174 @@
       }
     });
 
-    function setQuickFilter(filterKey) {
-      quickFilter = quickFilter === filterKey && filterKey !== 'ALL' ? 'ALL' : filterKey;
+    function highlightStatCard(cardKey) {
       document.querySelectorAll('.stat-card').forEach((el) => {
         el.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50/40');
       });
-      const activeEl = document.getElementById(`card-${quickFilter}`);
+      const activeEl = document.getElementById(`card-${cardKey}`);
       if (activeEl) {
         activeEl.classList.add('ring-2', 'ring-indigo-500', 'bg-indigo-50/40');
       }
+    }
+
+    function switchMainTab(tabName, resetFilters = true) {
+      mainTab = tabName;
+      if (resetFilters) {
+        subCategory = 'Semua';
+        quickFilter = 'ALL';
+        highlightStatCard(tabName === 'UTAMA' ? 'UTAMA_ALL' : '');
+      }
+
+      const btnUtama = document.getElementById('tabMainUtama');
+      const btnPendukung = document.getElementById('tabMainPendukung');
+      const helper = document.getElementById('tabHelperText');
+
+      if (mainTab === 'UTAMA') {
+        btnUtama.className = 'min-h-[42px] px-4 lg:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-white text-indigo-700 shadow-sm';
+        btnPendukung.className = 'min-h-[42px] px-4 lg:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
+        helper.innerHTML = 'Klik baris atau tombol <strong>Detail</strong> pada Komputer / Panel untuk melihat Monitor, Printer, Switch & isi di dalamnya.';
+      } else {
+        btnPendukung.className = 'min-h-[42px] px-4 lg:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-white text-indigo-700 shadow-sm';
+        btnUtama.className = 'min-h-[42px] px-4 lg:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
+        helper.innerHTML = 'Daftar seluruh <strong>Monitor, Printer, Switch, UPS & Lainnya</strong> beserta status keterpasangannya pada perangkat utama.';
+      }
+
+      renderSubCategoryTabs();
       renderViews();
     }
 
-    function updateStats() {
-      const total = devices.length;
-      const normal = devices.filter((d) => d.status === 'Normal').length;
-      const standby = devices.filter((d) => d.status === 'Standby').length;
-      const rusak = devices.filter((d) => d.status === 'Rusak').length;
+    function applyStatShortcut(shortcut) {
+      highlightStatCard(shortcut);
 
-      const noUps = devices.filter(
-        (d) => (d.category === 'Komputer' || d.category === 'Panel') &&
-               (d.ups_status === 'Belum Isi UPS' || d.ups_status === 'Belum Ada UPS' || !d.ups_status)
-      ).length;
+      if (shortcut === 'UTAMA_ALL') {
+        mainTab = 'UTAMA';
+        subCategory = 'Semua';
+        quickFilter = 'ALL';
+      } else if (shortcut === 'ONLY_KOMPUTER') {
+        mainTab = 'UTAMA';
+        subCategory = 'Komputer';
+        quickFilter = 'ALL';
+      } else if (shortcut === 'ONLY_PANEL') {
+        mainTab = 'UTAMA';
+        subCategory = 'Panel';
+        quickFilter = 'ALL';
+      } else if (shortcut === 'NO_UPS') {
+        mainTab = 'UTAMA';
+        subCategory = 'Semua';
+        quickFilter = 'NO_UPS';
+      } else if (shortcut === 'UPS_BROKEN') {
+        mainTab = 'UTAMA';
+        subCategory = 'Semua';
+        quickFilter = 'UPS_BROKEN';
+      } else if (shortcut === 'RUSAK') {
+        const brokenInUtama = devices.some((d) => PRIMARY_CATEGORIES.includes(d.category) && d.status === 'Rusak');
+        const brokenInPendukung = devices.some((d) => !PRIMARY_CATEGORIES.includes(d.category) && d.status === 'Rusak');
+        if (!brokenInUtama && brokenInPendukung) {
+          mainTab = 'PENDUKUNG';
+        } else {
+          mainTab = 'UTAMA';
+        }
+        subCategory = 'Semua';
+        quickFilter = 'RUSAK';
+      }
 
-      const upsBroken = devices.filter(
-        (d) =>
-          (d.category === 'UPS' && d.status === 'Rusak') ||
-          ((d.category === 'Komputer' || d.category === 'Panel') && d.ups_status === 'UPS Rusak')
-      ).length;
-
-      document.getElementById('statTotal').textContent = total;
-      document.getElementById('statNormal').textContent = normal;
-      document.getElementById('statStandby').textContent = standby;
-      document.getElementById('statRusak').textContent = rusak;
-      document.getElementById('statNoUps').textContent = noUps;
-      document.getElementById('statUpsBroken').textContent = upsBroken;
+      switchMainTab(mainTab, false);
     }
 
-    function renderCategoryTabs() {
-      const container = document.getElementById('categoryTabs');
-      container.innerHTML = CATEGORIES.map((cat) => {
-        const count = cat === 'Semua' ? devices.length : devices.filter((d) => d.category === cat).length;
-        const active = activeCategory === cat;
-        return `
+    function updateStats() {
+      const utamaList = devices.filter((d) => PRIMARY_CATEGORIES.includes(d.category));
+      const pendukungList = devices.filter((d) => !PRIMARY_CATEGORIES.includes(d.category));
+
+      const komputerCount = devices.filter((d) => d.category === 'Komputer').length;
+      const panelCount = devices.filter((d) => d.category === 'Panel').length;
+      const rusakCount = devices.filter((d) => d.status === 'Rusak').length;
+
+      const noUpsCount = utamaList.filter(
+        (d) => d.ups_status === 'Belum Isi UPS' || d.ups_status === 'Belum Ada UPS' || !d.ups_status
+      ).length;
+
+      const upsBrokenCount = devices.filter(
+        (d) =>
+          (d.category === 'UPS' && d.status === 'Rusak') ||
+          (PRIMARY_CATEGORIES.includes(d.category) && d.ups_status === 'UPS Rusak')
+      ).length;
+
+      document.getElementById('statUtama').textContent = utamaList.length;
+      document.getElementById('statKomputer').textContent = komputerCount;
+      document.getElementById('statPanel').textContent = panelCount;
+      document.getElementById('statNoUps').textContent = noUpsCount;
+      document.getElementById('statUpsBroken').textContent = upsBrokenCount;
+      document.getElementById('statRusak').textContent = rusakCount;
+
+      document.getElementById('badgeCountUtama').textContent = utamaList.length;
+      document.getElementById('badgeCountPendukung').textContent = pendukungList.length;
+    }
+
+    function isPeripheralUnassigned(device) {
+      if (device.category === 'Monitor') {
+        return !devices.some((d) => d.category === 'Komputer' && (d.connected_monitors || []).includes(device.id));
+      }
+      if (device.category === 'Printer') {
+        return !devices.some((d) => d.category === 'Komputer' && (d.connected_printers || []).includes(device.id));
+      }
+      if (device.category === 'UPS') {
+        const usedAsBackup = devices.some((d) => PRIMARY_CATEGORIES.includes(d.category) && d.ups_id === device.id);
+        const insidePanel = devices.some((d) => d.category === 'Panel' && (d.panel_devices || []).includes(device.id));
+        return !usedAsBackup && !insidePanel;
+      }
+      return !devices.some((d) => d.category === 'Panel' && (d.panel_devices || []).includes(device.id));
+    }
+
+    function renderSubCategoryTabs() {
+      const container = document.getElementById('subCategoryTabs');
+      const baseList =
+        mainTab === 'UTAMA'
+          ? devices.filter((d) => PRIMARY_CATEGORIES.includes(d.category))
+          : devices.filter((d) => !PRIMARY_CATEGORIES.includes(d.category));
+
+      const cats = mainTab === 'UTAMA' ? ['Semua', ...PRIMARY_CATEGORIES] : ['Semua', ...SUPPORT_CATEGORIES];
+
+      let html = cats
+        .map((cat) => {
+          const count = cat === 'Semua' ? baseList.length : baseList.filter((d) => d.category === cat).length;
+          const active = subCategory === cat && quickFilter !== 'UNASSIGNED';
+          const label = cat === 'Semua' ? (mainTab === 'UTAMA' ? 'Semua Utama' : 'Semua Pendukung') : cat;
+
+          return `
+            <button
+              onclick="subCategory='${cat}'; if(quickFilter==='UNASSIGNED') quickFilter='ALL'; renderSubCategoryTabs(); renderViews();"
+              class="min-h-[42px] px-3.5 lg:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 shrink-0 ${
+                active
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }"
+            >
+              <span>${label}</span>
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold ${active ? 'bg-indigo-500 text-white' : 'bg-white text-slate-700'}">${count}</span>
+            </button>
+          `;
+        })
+        .join('');
+
+      if (mainTab === 'PENDUKUNG') {
+        const unassignedCount = baseList.filter(isPeripheralUnassigned).length;
+        const activeUnassigned = quickFilter === 'UNASSIGNED';
+        html += `
           <button
-            onclick="activeCategory='${cat}'; renderCategoryTabs(); renderViews();"
-            class="min-h-[42px] px-3.5 lg:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 shrink-0 ${
-              active
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            onclick="quickFilter = quickFilter === 'UNASSIGNED' ? 'ALL' : 'UNASSIGNED'; renderSubCategoryTabs(); renderViews();"
+            class="min-h-[42px] px-3.5 lg:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 shrink-0 border ${
+              activeUnassigned
+                ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
             }"
           >
-            <span>${cat}</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-bold ${active ? 'bg-indigo-500 text-white' : 'bg-white text-slate-700'}">${count}</span>
+            <span>Belum Terpasang</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold ${activeUnassigned ? 'bg-amber-500 text-white' : 'bg-white text-amber-800'}">${unassignedCount}</span>
           </button>
         `;
-      }).join('');
+      }
+
+      container.innerHTML = html;
     }
 
     function getDeviceById(id) {
@@ -469,41 +651,62 @@
       return found ? `${found.code} (${found.name})` : null;
     }
 
-    function buildRelationBadges(device) {
-      const badges = [];
+    // Ringkasan singkat untuk baris/kartu Perangkat Utama (Komputer & Panel)
+    function buildCompactPrimarySummary(device) {
+      const pills = [];
 
       if (device.category === 'Komputer') {
-        (device.connected_monitors || []).forEach((id) => {
-          const label = getDeviceLabelById(id);
-          if (label) {
-            badges.push(`<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-sky-50 text-sky-800 border border-sky-200">Monitor: ${escapeHtml(label)}</span>`);
-          }
-        });
-        (device.connected_printers || []).forEach((id) => {
-          const label = getDeviceLabelById(id);
-          if (label) {
-            badges.push(`<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-purple-50 text-purple-800 border border-purple-200">Printer: ${escapeHtml(label)}</span>`);
-          }
-        });
+        const monCount = (device.connected_monitors || []).filter((id) => getDeviceById(id)).length;
+        const prtCount = (device.connected_printers || []).filter((id) => getDeviceById(id)).length;
+
+        if (monCount > 0) {
+          pills.push(`<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold bg-sky-50 text-sky-800 border border-sky-200"><i data-lucide="monitor" class="w-3.5 h-3.5"></i> ${monCount} Monitor</span>`);
+        }
+        if (prtCount > 0) {
+          pills.push(`<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold bg-purple-50 text-purple-800 border border-purple-200"><i data-lucide="printer" class="w-3.5 h-3.5"></i> ${prtCount} Printer</span>`);
+        }
       }
 
       if (device.category === 'Panel') {
-        (device.panel_devices || []).forEach((id) => {
-          const inner = getDeviceById(id);
-          if (inner) {
-            badges.push(`<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-indigo-50 text-indigo-800 border border-indigo-200">${escapeHtml(inner.category)}: ${escapeHtml(inner.code)} (${escapeHtml(inner.name)})</span>`);
-          }
+        const innerDevices = (device.panel_devices || []).map(getDeviceById).filter(Boolean);
+        const manualCount = (device.panel_manual_items || []).length;
+
+        // Kelompokkan jumlah per kategori di dalam panel (misal: 3 Switch, 1 Komputer)
+        const grouped = {};
+        innerDevices.forEach((item) => {
+          grouped[item.category] = (grouped[item.category] || 0) + 1;
         });
-        (device.panel_manual_items || []).forEach((item) => {
-          badges.push(`<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-800 border border-slate-200">${escapeHtml(item)}</span>`);
+
+        Object.entries(grouped).forEach(([cat, count]) => {
+          pills.push(`<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200">${count} ${escapeHtml(cat)}</span>`);
         });
+
+        if (manualCount > 0) {
+          pills.push(`<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 border border-slate-200">+${manualCount} Komponen</span>`);
+        }
       }
+
+      if (pills.length === 0) {
+        return `<span class="text-sm text-slate-400 italic">Belum ada perangkat terhubung</span>`;
+      }
+
+      return `
+        <div class="flex flex-wrap items-center gap-1.5">
+          ${pills.join('')}
+          <span class="text-xs font-semibold text-indigo-600 ml-1 underline decoration-indigo-300">Lihat rincian</span>
+        </div>
+      `;
+    }
+
+    // Relasi balik untuk Tab Perangkat Pendukung (menunjukkan menempel di Komputer/Panel mana)
+    function buildSupportParentBadges(device) {
+      const badges = [];
 
       if (device.category === 'Monitor') {
         devices
           .filter((d) => d.category === 'Komputer' && (d.connected_monitors || []).includes(device.id))
           .forEach((pc) => {
-            badges.push(`<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">Dipakai: ${escapeHtml(pc.code)} (${escapeHtml(pc.name)})</span>`);
+            badges.push(`<button type="button" onclick="event.stopPropagation(); openDetailModal('${pc.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition">Komputer: ${escapeHtml(pc.code)} (${escapeHtml(pc.name)})</button>`);
           });
       }
 
@@ -511,35 +714,33 @@
         devices
           .filter((d) => d.category === 'Komputer' && (d.connected_printers || []).includes(device.id))
           .forEach((pc) => {
-            badges.push(`<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">Dipakai: ${escapeHtml(pc.code)} (${escapeHtml(pc.name)})</span>`);
+            badges.push(`<button type="button" onclick="event.stopPropagation(); openDetailModal('${pc.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition">Komputer: ${escapeHtml(pc.code)} (${escapeHtml(pc.name)})</button>`);
           });
       }
 
       if (device.category === 'UPS') {
         devices
-          .filter((d) => (d.category === 'Komputer' || d.category === 'Panel') && d.ups_id === device.id)
+          .filter((d) => PRIMARY_CATEGORIES.includes(d.category) && d.ups_id === device.id)
           .forEach((host) => {
-            badges.push(`<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-amber-50 text-amber-900 border border-amber-200">Backup: ${escapeHtml(host.code)} (${escapeHtml(host.name)})</span>`);
+            badges.push(`<button type="button" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 transition">Backup ${escapeHtml(host.category)}: ${escapeHtml(host.code)} (${escapeHtml(host.name)})</button>`);
           });
       }
 
-      if (device.category !== 'Panel') {
-        devices
-          .filter((d) => d.category === 'Panel' && (d.panel_devices || []).includes(device.id))
-          .forEach((pnl) => {
-            badges.push(`<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-indigo-50 text-indigo-800 border border-indigo-200">Di dalam: ${escapeHtml(pnl.code)} (${escapeHtml(pnl.name)})</span>`);
-          });
-      }
+      devices
+        .filter((d) => d.category === 'Panel' && (d.panel_devices || []).includes(device.id))
+        .forEach((pnl) => {
+          badges.push(`<button type="button" onclick="event.stopPropagation(); openDetailModal('${pnl.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 transition">Di dalam Panel: ${escapeHtml(pnl.code)} (${escapeHtml(pnl.name)})</button>`);
+        });
 
       if (badges.length === 0) {
-        return `<span class="text-sm text-slate-400 italic">Belum ada relasi</span>`;
+        return `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-amber-50/70 text-amber-700 border border-amber-200/80">Stok / Belum Terpasang</span>`;
       }
 
       return `<div class="flex flex-wrap gap-1.5">${badges.join('')}</div>`;
     }
 
     function buildUpsBadge(device) {
-      if (device.category !== 'Komputer' && device.category !== 'Panel') {
+      if (!PRIMARY_CATEGORIES.includes(device.category)) {
         return `<span class="text-sm text-slate-400">—</span>`;
       }
 
@@ -563,24 +764,35 @@
       `;
     }
 
+    function getStatusBadgeHtml(status) {
+      let statusBadge = 'bg-emerald-50 text-emerald-800 border-emerald-200 font-semibold';
+      if (status === 'Standby') statusBadge = 'bg-amber-50 text-amber-800 border-amber-200 font-semibold';
+      if (status === 'Rusak') statusBadge = 'bg-rose-50 text-rose-800 border-rose-200 font-bold';
+      return `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm border ${statusBadge}">${escapeHtml(status)}</span>`;
+    }
+
     function getFilteredDevices() {
       const query = document.getElementById('searchInput').value.trim().toLowerCase();
 
       return devices.filter((d) => {
-        if (activeCategory !== 'Semua' && d.category !== activeCategory) return false;
+        const isPrimary = PRIMARY_CATEGORIES.includes(d.category);
+        if (mainTab === 'UTAMA' && !isPrimary) return false;
+        if (mainTab === 'PENDUKUNG' && isPrimary) return false;
 
-        if (quickFilter === 'NORMAL' && d.status !== 'Normal') return false;
-        if (quickFilter === 'STANDBY' && d.status !== 'Standby') return false;
+        if (subCategory !== 'Semua' && d.category !== subCategory) return false;
+
         if (quickFilter === 'RUSAK' && d.status !== 'Rusak') return false;
         if (quickFilter === 'NO_UPS') {
-          const isHost = d.category === 'Komputer' || d.category === 'Panel';
           const noUps = d.ups_status === 'Belum Isi UPS' || d.ups_status === 'Belum Ada UPS' || !d.ups_status;
-          if (!isHost || !noUps) return false;
+          if (!isPrimary || !noUps) return false;
         }
         if (quickFilter === 'UPS_BROKEN') {
           const isBrokenUpsUnit = d.category === 'UPS' && d.status === 'Rusak';
-          const hasBrokenUps = (d.category === 'Komputer' || d.category === 'Panel') && d.ups_status === 'UPS Rusak';
+          const hasBrokenUps = isPrimary && d.ups_status === 'UPS Rusak';
           if (!isBrokenUpsUnit && !hasBrokenUps) return false;
+        }
+        if (quickFilter === 'UNASSIGNED') {
+          if (isPrimary || !isPeripheralUnassigned(d)) return false;
         }
 
         if (!query) return true;
@@ -589,7 +801,8 @@
           ...(d.connected_monitors || []).map((id) => getDeviceLabelById(id) || ''),
           ...(d.connected_printers || []).map((id) => getDeviceLabelById(id) || ''),
           ...(d.panel_devices || []).map((id) => getDeviceLabelById(id) || ''),
-          ...(d.panel_manual_items || [])
+          ...(d.panel_manual_items || []),
+          d.ups_id ? getDeviceLabelById(d.ups_id) || '' : ''
         ];
 
         const haystack = [
@@ -611,19 +824,50 @@
     }
 
     function renderViews() {
+      const thead = document.getElementById('tableHead');
       const tbody = document.getElementById('tableBody');
       const mobileContainer = document.getElementById('mobileCardsContainer');
       const filtered = getFilteredDevices();
 
+      // Header Tabel menyesuaikan Tab Aktif
+      if (mainTab === 'UTAMA') {
+        thead.innerHTML = `
+          <tr class="bg-slate-50 border-b border-slate-200 text-xs xl:text-sm font-bold text-slate-600 uppercase tracking-wider">
+            <th class="py-4 px-6 w-[22%]">Kode & Perangkat Utama</th>
+            <th class="py-4 px-5 w-[10%]">Kategori</th>
+            <th class="py-4 px-5 w-[15%]">Lokasi & PIC</th>
+            <th class="py-4 px-5 w-[25%]">Perangkat Terhubung / Isi Panel</th>
+            <th class="py-4 px-5 w-[14%]">Status UPS</th>
+            <th class="py-4 px-5 w-[8%]">Status</th>
+            <th class="py-4 px-6 text-right w-[6%]">Aksi</th>
+          </tr>
+        `;
+      } else {
+        thead.innerHTML = `
+          <tr class="bg-slate-50 border-b border-slate-200 text-xs xl:text-sm font-bold text-slate-600 uppercase tracking-wider">
+            <th class="py-4 px-6 w-[24%]">Kode & Perangkat</th>
+            <th class="py-4 px-5 w-[12%]">Kategori</th>
+            <th class="py-4 px-5 w-[18%]">Lokasi & PIC</th>
+            <th class="py-4 px-5 w-[28%]">Terpasang Pada Perangkat Utama</th>
+            <th class="py-4 px-5 w-[10%]">Status</th>
+            <th class="py-4 px-6 text-right w-[8%]">Aksi</th>
+          </tr>
+        `;
+      }
+
       if (filtered.length === 0) {
-        const emptyText = 'Tidak ada perangkat yang sesuai dengan filter atau pencarian.';
+        const emptyMsg =
+          mainTab === 'UTAMA'
+            ? 'Belum ada data Komputer atau Panel yang sesuai. Klik "+ Tambah Perangkat" untuk menambahkan.'
+            : 'Tidak ada data perangkat pendukung yang sesuai filter.';
+        const colSpan = mainTab === 'UTAMA' ? 7 : 6;
         tbody.innerHTML = `
           <tr>
-            <td colspan="7" class="py-16 text-center text-slate-400 text-base">${emptyText}</td>
+            <td colspan="${colSpan}" class="py-16 text-center text-slate-400 text-base">${emptyMsg}</td>
           </tr>
         `;
         mobileContainer.innerHTML = `
-          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400 text-base">${emptyText}</div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400 text-base">${emptyMsg}</div>
         `;
         return;
       }
@@ -631,14 +875,10 @@
       // 1. Render Kartu Mobile (HP)
       mobileContainer.innerHTML = filtered
         .map((d) => {
-          let statusBadge = 'bg-emerald-50 text-emerald-800 border-emerald-200 font-semibold';
-          if (d.status === 'Standby') statusBadge = 'bg-amber-50 text-amber-800 border-amber-200 font-semibold';
-          if (d.status === 'Rusak') statusBadge = 'bg-rose-50 text-rose-800 border-rose-200 font-bold';
-
-          const showUpsBlock = d.category === 'Komputer' || d.category === 'Panel';
+          const isPrimary = PRIMARY_CATEGORIES.includes(d.category);
 
           return `
-            <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5">
+            <article ${isPrimary ? `onclick="openDetailModal('${d.id}')"` : ''} class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5 ${isPrimary ? 'cursor-pointer active:bg-slate-50' : ''}">
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="flex items-center gap-2">
                   <span class="font-mono text-sm font-extrabold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200">
@@ -648,9 +888,7 @@
                     ${escapeHtml(d.category)}
                   </span>
                 </div>
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm border ${statusBadge}">
-                  ${escapeHtml(d.status)}
-                </span>
+                ${getStatusBadgeHtml(d.status)}
               </div>
 
               <div>
@@ -670,29 +908,48 @@
               </div>
 
               ${
-                showUpsBlock
-                  ? `<div class="pt-1">
+                isPrimary
+                  ? `
+                    <div class="pt-1">
                       <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Status UPS</p>
                       ${buildUpsBadge(d)}
-                    </div>`
-                  : ''
+                    </div>
+                    <div class="pt-1">
+                      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Ringkasan Perangkat Terhubung</p>
+                      ${buildCompactPrimarySummary(d)}
+                    </div>
+                    <div class="pt-3 border-t border-slate-200 grid grid-cols-3 gap-2">
+                      <button type="button" onclick="event.stopPropagation(); openDetailModal('${d.id}')" class="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl transition">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                        <span>Detail</span>
+                      </button>
+                      <button type="button" onclick="event.stopPropagation(); openModal('${d.id}')" class="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition">
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                        <span>Edit</span>
+                      </button>
+                      <button type="button" onclick="event.stopPropagation(); deleteDevice('${d.id}')" class="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span>Hapus</span>
+                      </button>
+                    </div>
+                  `
+                  : `
+                    <div class="pt-1">
+                      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Terpasang Pada</p>
+                      ${buildSupportParentBadges(d)}
+                    </div>
+                    <div class="pt-3 border-t border-slate-200 grid grid-cols-2 gap-3">
+                      <button type="button" onclick="openModal('${d.id}')" class="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition">
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                        <span>Edit</span>
+                      </button>
+                      <button type="button" onclick="deleteDevice('${d.id}')" class="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span>Hapus</span>
+                      </button>
+                    </div>
+                  `
               }
-
-              <div class="pt-1">
-                <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Koneksi & Isi Perangkat</p>
-                ${buildRelationBadges(d)}
-              </div>
-
-              <div class="pt-3 border-t border-slate-200 grid grid-cols-2 gap-3">
-                <button onclick="openModal('${d.id}')" class="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition">
-                  <i data-lucide="pencil" class="w-4 h-4"></i>
-                  <span>Edit</span>
-                </button>
-                <button onclick="deleteDevice('${d.id}')" class="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  <span>Hapus</span>
-                </button>
-              </div>
             </article>
           `;
         })
@@ -701,9 +958,48 @@
       // 2. Render Tabel Desktop / Layar Besar
       tbody.innerHTML = filtered
         .map((d) => {
-          let statusBadge = 'bg-emerald-50 text-emerald-800 border-emerald-200 font-semibold';
-          if (d.status === 'Standby') statusBadge = 'bg-amber-50 text-amber-800 border-amber-200 font-semibold';
-          if (d.status === 'Rusak') statusBadge = 'bg-rose-50 text-rose-800 border-rose-200 font-bold';
+          if (mainTab === 'UTAMA') {
+            return `
+              <tr onclick="openDetailModal('${d.id}')" class="hover:bg-indigo-50/40 transition align-top cursor-pointer group">
+                <td class="py-4 px-6">
+                  <div class="font-mono text-sm font-extrabold text-indigo-600 group-hover:underline">${escapeHtml(d.code)}</div>
+                  <div class="text-base xl:text-lg font-bold text-slate-900 mt-0.5 leading-snug">${escapeHtml(d.name)}</div>
+                  ${d.notes ? `<div class="text-sm text-slate-500 mt-1.5 leading-relaxed">${escapeHtml(d.notes)}</div>` : ''}
+                </td>
+                <td class="py-4 px-5">
+                  <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                    ${escapeHtml(d.category)}
+                  </span>
+                </td>
+                <td class="py-4 px-5">
+                  <div class="text-base text-slate-900 font-semibold">${escapeHtml(d.location)}</div>
+                  <div class="text-sm text-slate-500 mt-1">PIC: ${escapeHtml(d.pic || '-')}</div>
+                </td>
+                <td class="py-4 px-5">
+                  ${buildCompactPrimarySummary(d)}
+                </td>
+                <td class="py-4 px-5">
+                  ${buildUpsBadge(d)}
+                </td>
+                <td class="py-4 px-5">
+                  ${getStatusBadgeHtml(d.status)}
+                </td>
+                <td class="py-4 px-6 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                  <div class="inline-flex items-center gap-1">
+                    <button onclick="openDetailModal('${d.id}')" class="p-2.5 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl border border-transparent hover:border-indigo-200 transition" title="Lihat Rincian Perangkat">
+                      <i data-lucide="eye" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="openModal('${d.id}')" class="p-2.5 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl border border-transparent hover:border-indigo-200 transition" title="Edit">
+                      <i data-lucide="pencil" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="deleteDevice('${d.id}')" class="p-2.5 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-xl border border-transparent hover:border-rose-200 transition" title="Hapus">
+                      <i data-lucide="trash-2" class="w-5 h-5"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }
 
           return `
             <tr class="hover:bg-slate-50/90 transition align-top">
@@ -722,15 +1018,10 @@
                 <div class="text-sm text-slate-500 mt-1">PIC: ${escapeHtml(d.pic || '-')}</div>
               </td>
               <td class="py-4 px-5">
-                ${buildRelationBadges(d)}
+                ${buildSupportParentBadges(d)}
               </td>
               <td class="py-4 px-5">
-                ${buildUpsBadge(d)}
-              </td>
-              <td class="py-4 px-5">
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm border ${statusBadge}">
-                  ${escapeHtml(d.status)}
-                </span>
+                ${getStatusBadgeHtml(d.status)}
               </td>
               <td class="py-4 px-6 text-right whitespace-nowrap">
                 <div class="inline-flex items-center gap-1.5">
@@ -750,6 +1041,160 @@
       lucide.createIcons();
     }
 
+    // =========================================================
+    // DETAIL DRILL-DOWN MODAL (KOMPUTER & PANEL)
+    // =========================================================
+    function renderDetailSubCard(item) {
+      return `
+        <div class="flex items-center justify-between gap-3 p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+          <div class="min-w-0 space-y-0.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-mono text-xs sm:text-sm font-extrabold text-indigo-700 bg-white px-2 py-0.5 rounded border border-indigo-200">${escapeHtml(item.code)}</span>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-200/70 text-slate-700">${escapeHtml(item.category)}</span>
+              ${getStatusBadgeHtml(item.status)}
+            </div>
+            <p class="text-sm sm:text-base font-bold text-slate-900 pt-0.5">${escapeHtml(item.name)}</p>
+            <p class="text-xs sm:text-sm text-slate-500">Lokasi: ${escapeHtml(item.location)} • PIC: ${escapeHtml(item.pic || '-')}</p>
+            ${item.notes ? `<p class="text-xs text-slate-500 italic">${escapeHtml(item.notes)}</p>` : ''}
+          </div>
+          <button
+            type="button"
+            onclick="closeDetailModal(); openModal('${item.id}');"
+            class="min-h-[40px] px-3 py-1.5 text-xs sm:text-sm font-semibold text-indigo-700 bg-white hover:bg-indigo-50 border border-slate-300 rounded-xl shrink-0 transition"
+          >
+            Edit Unit
+          </button>
+        </div>
+      `;
+    }
+
+    function openDetailModal(deviceId) {
+      const device = getDeviceById(deviceId);
+      if (!device) return;
+
+      document.getElementById('detailCode').textContent = device.code;
+      document.getElementById('detailCategory').textContent = device.category;
+      document.getElementById('detailStatusBadge').innerHTML = getStatusBadgeHtml(device.status);
+      document.getElementById('detailName').textContent = device.name;
+      document.getElementById('detailLocation').textContent = device.location;
+      document.getElementById('detailPic').textContent = device.pic || '-';
+
+      const body = document.getElementById('detailBody');
+      let sectionsHtml = '';
+
+      // 1. Bagian Status Kelistrikan & Unit UPS
+      const upsUnit = device.ups_id ? getDeviceById(device.ups_id) : null;
+      sectionsHtml += `
+        <div class="space-y-2.5">
+          <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+            <i data-lucide="battery-charging" class="w-4 h-4 text-indigo-600"></i>
+            <span>Status Kelistrikan & UPS</span>
+          </h3>
+          <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-3">
+            <div>${buildUpsBadge(device)}</div>
+            ${
+              upsUnit
+                ? renderDetailSubCard(upsUnit)
+                : `<p class="text-xs sm:text-sm text-slate-500">Tidak ada unit UPS spesifik yang ditautkan.</p>`
+            }
+          </div>
+        </div>
+      `;
+
+      // 2. Bagian Khusus Komputer (Monitor & Printer)
+      if (device.category === 'Komputer') {
+        const monitors = (device.connected_monitors || []).map(getDeviceById).filter(Boolean);
+        const printers = (device.connected_printers || []).map(getDeviceById).filter(Boolean);
+
+        sectionsHtml += `
+          <div class="space-y-2.5">
+            <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+              <i data-lucide="monitor" class="w-4 h-4 text-sky-600"></i>
+              <span>Monitor Terhubung (${monitors.length})</span>
+            </h3>
+            ${
+              monitors.length > 0
+                ? `<div class="space-y-2.5">${monitors.map(renderDetailSubCard).join('')}</div>`
+                : `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-400 italic">Belum ada monitor yang terhubung ke komputer ini.</div>`
+            }
+          </div>
+
+          <div class="space-y-2.5">
+            <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+              <i data-lucide="printer" class="w-4 h-4 text-purple-600"></i>
+              <span>Printer Terhubung (${printers.length})</span>
+            </h3>
+            ${
+              printers.length > 0
+                ? `<div class="space-y-2.5">${printers.map(renderDetailSubCard).join('')}</div>`
+                : `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-400 italic">Belum ada printer yang terhubung ke komputer ini.</div>`
+            }
+          </div>
+        `;
+      }
+
+      // 3. Bagian Khusus Panel (Perangkat di dalam Panel & Komponen Manual)
+      if (device.category === 'Panel') {
+        const innerDevices = (device.panel_devices || []).map(getDeviceById).filter(Boolean);
+        const manualItems = device.panel_manual_items || [];
+
+        sectionsHtml += `
+          <div class="space-y-2.5">
+            <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+              <i data-lucide="server" class="w-4 h-4 text-indigo-600"></i>
+              <span>Perangkat di Dalam Panel (${innerDevices.length})</span>
+            </h3>
+            ${
+              innerDevices.length > 0
+                ? `<div class="space-y-2.5">${innerDevices.map(renderDetailSubCard).join('')}</div>`
+                : `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-400 italic">Belum ada perangkat aset (Switch, Komputer, dll.) di dalam panel ini.</div>`
+            }
+          </div>
+
+          <div class="space-y-2.5">
+            <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+              <i data-lucide="sliders" class="w-4 h-4 text-slate-600"></i>
+              <span>Komponen Tambahan di Dalam Panel (${manualItems.length})</span>
+            </h3>
+            ${
+              manualItems.length > 0
+                ? `<div class="flex flex-wrap gap-2 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                    ${manualItems.map((m) => `<span class="px-3 py-1.5 rounded-xl text-sm font-semibold bg-white text-slate-800 border border-slate-300 shadow-2xs">${escapeHtml(m)}</span>`).join('')}
+                   </div>`
+                : `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-400 italic">Tidak ada komponen manual tambahan.</div>`
+            }
+          </div>
+        `;
+      }
+
+      // 4. Catatan Tambahan
+      if (device.notes) {
+        sectionsHtml += `
+          <div class="space-y-1.5">
+            <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-500">Catatan</h3>
+            <p class="p-4 rounded-xl bg-amber-50/60 border border-amber-200/80 text-sm text-slate-800 leading-relaxed">${escapeHtml(device.notes)}</p>
+          </div>
+        `;
+      }
+
+      body.innerHTML = sectionsHtml;
+
+      document.getElementById('detailEditBtn').onclick = () => {
+        closeDetailModal();
+        openModal(device.id);
+      };
+
+      document.getElementById('detailModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+    }
+
+    // =========================================================
+    // FORM TAMBAH & EDIT PERANGKAT
+    // =========================================================
     function generateNextCode(category) {
       const prefix = PREFIX_MAP[category] || 'DEV';
       const existingNums = devices
@@ -763,7 +1208,7 @@
     function renderChecklist(containerId, items, selectedIds, showCategoryTag = false) {
       const container = document.getElementById(containerId);
       if (items.length === 0) {
-        container.innerHTML = `<p class="text-sm text-slate-400 italic col-span-2 py-2">Belum ada data perangkat yang tersedia.</p>`;
+        container.innerHTML = `<p class="text-sm text-slate-400 italic col-span-2 py-2">Belum ada data perangkat kategori ini. Tambahkan terlebih dahulu melalui menu Tambah Perangkat.</p>`;
         return;
       }
       container.innerHTML = items
@@ -937,7 +1382,12 @@
         document.getElementById('modalTitle').textContent = 'Tambah Perangkat Baru';
         document.getElementById('fieldId').value = '';
         document.getElementById('fieldCode').value = '';
-        document.getElementById('fieldCategory').value = 'Komputer';
+        // Jika sedang membuka sub-kategori spesifik, otomatis pilih kategori tersebut
+        if (subCategory !== 'Semua') {
+          document.getElementById('fieldCategory').value = subCategory;
+        } else {
+          document.getElementById('fieldCategory').value = mainTab === 'PENDUKUNG' ? 'Monitor' : 'Komputer';
+        }
         document.getElementById('fieldStatus').value = 'Normal';
         onCategoryChange(null);
       }
@@ -993,7 +1443,12 @@
 
         closeModal();
         await fetchDevices();
-        showToast(id ? 'Perangkat berhasil diperbarui.' : 'Perangkat baru berhasil disimpan.');
+
+        if (!id && !PRIMARY_CATEGORIES.includes(category)) {
+          showToast(`${category} (${payload.code}) disimpan ke tab Perangkat Pendukung.`);
+        } else {
+          showToast(id ? 'Perangkat berhasil diperbarui.' : 'Perangkat baru berhasil disimpan.');
+        }
       } catch (err) {
         alert(`Error: ${err.message}`);
       } finally {
