@@ -85,17 +85,8 @@
       <button onclick="fetchDevices()" class="min-h-[42px] px-4 py-2 bg-rose-600 text-white text-sm font-semibold rounded-xl hover:bg-rose-700 shrink-0">Coba Lagi</button>
     </div>
 
-    <!-- Kartu Statistik Ringkas -->
+    <!-- Kartu Statistik Ringkas (Tanpa Kotak Perangkat Utama, Diganti Sedang Diservice) -->
     <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 lg:gap-5">
-      <button onclick="applyStatShortcut('UTAMA_ALL')" id="card-UTAMA_ALL" class="stat-card text-left bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 hover:border-indigo-400 transition shadow-sm ring-2 ring-indigo-500 bg-indigo-50/40">
-        <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
-          <span>Perangkat Utama</span>
-          <i data-lucide="server" class="w-5 h-5 text-indigo-600 shrink-0"></i>
-        </div>
-        <p id="statUtama" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 mt-1.5">0</p>
-        <p class="text-[11px] sm:text-xs text-slate-500 mt-1">Komputer & Panel</p>
-      </button>
-
       <button onclick="applyStatShortcut('ONLY_KOMPUTER')" id="card-ONLY_KOMPUTER" class="stat-card text-left bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 hover:border-sky-400 transition shadow-sm">
         <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
           <span>Komputer</span>
@@ -132,25 +123,34 @@
         <p class="text-[11px] sm:text-xs text-slate-500 mt-1">Perlu perbaikan UPS</p>
       </button>
 
+      <button onclick="applyStatShortcut('SERVICE')" id="card-SERVICE" class="stat-card text-left bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 hover:border-cyan-500 transition shadow-sm">
+        <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
+          <span>Sedang Diservice</span>
+          <i data-lucide="wrench" class="w-5 h-5 text-cyan-600 shrink-0"></i>
+        </div>
+        <p id="statService" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-cyan-600 mt-1.5">0</p>
+        <p class="text-[11px] sm:text-xs text-slate-500 mt-1">Dalam perbaikan</p>
+      </button>
+
       <button onclick="applyStatShortcut('RUSAK')" id="card-RUSAK" class="stat-card text-left bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 hover:border-rose-400 transition shadow-sm">
         <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
           <span>Unit Rusak</span>
-          <i data-lucide="wrench" class="w-5 h-5 text-rose-600 shrink-0"></i>
+          <i data-lucide="alert-octagon" class="w-5 h-5 text-rose-600 shrink-0"></i>
         </div>
         <p id="statRusak" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-rose-600 mt-1.5">0</p>
         <p class="text-[11px] sm:text-xs text-slate-500 mt-1">Semua kategori</p>
       </button>
     </section>
 
-    <!-- Menu Pemisah: Perangkat Utama vs Perangkat Pendukung + Filter & Pencarian -->
+    <!-- Menu Pemisah: Perangkat Utama, Pendukung, Sedang Diservice & Barang Disposal -->
     <section class="bg-white p-4 lg:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
       <!-- Baris 1: Switcher Menu Utama -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-200">
-        <div class="grid grid-cols-2 sm:inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200/80 gap-1">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-3.5 border-b border-slate-200">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap p-1.5 bg-slate-100 rounded-xl border border-slate-200/80 gap-1.5">
           <button
             id="tabMainUtama"
             onclick="switchMainTab('UTAMA')"
-            class="min-h-[42px] px-4 lg:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-white text-indigo-700 shadow-sm"
+            class="min-h-[42px] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-white text-indigo-700 shadow-sm"
           >
             <i data-lucide="server" class="w-4 h-4 shrink-0"></i>
             <span>Perangkat Utama</span>
@@ -160,11 +160,31 @@
           <button
             id="tabMainPendukung"
             onclick="switchMainTab('PENDUKUNG')"
-            class="min-h-[42px] px-4 lg:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900"
+            class="min-h-[42px] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900"
           >
             <i data-lucide="cpu" class="w-4 h-4 shrink-0"></i>
             <span>Perangkat Pendukung</span>
             <span id="badgeCountPendukung" class="px-2 py-0.5 rounded-full text-xs bg-slate-200 text-slate-700">0</span>
+          </button>
+
+          <button
+            id="tabMainService"
+            onclick="switchMainTab('SERVICE')"
+            class="min-h-[42px] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-cyan-800 hover:bg-cyan-50/70"
+          >
+            <i data-lucide="wrench" class="w-4 h-4 shrink-0 text-cyan-600"></i>
+            <span>Sedang Diservice</span>
+            <span id="badgeCountService" class="px-2 py-0.5 rounded-full text-xs bg-cyan-100 text-cyan-800">0</span>
+          </button>
+
+          <button
+            id="tabMainDisposal"
+            onclick="switchMainTab('DISPOSAL')"
+            class="min-h-[42px] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-700 hover:bg-slate-200/70"
+          >
+            <i data-lucide="archive-x" class="w-4 h-4 shrink-0 text-slate-600"></i>
+            <span>Barang Disposal</span>
+            <span id="badgeCountDisposal" class="px-2 py-0.5 rounded-full text-xs bg-slate-200 text-slate-800">0</span>
           </button>
         </div>
 
@@ -241,14 +261,17 @@
       <div id="detailBody" class="p-5 sm:p-7 space-y-6 overflow-y-auto flex-1"></div>
 
       <!-- Footer Detail -->
-      <div class="px-5 sm:px-7 py-4 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 shrink-0">
-        <button type="button" onclick="closeDetailModal()" class="min-h-[46px] px-5 py-2.5 text-sm sm:text-base font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-100">
-          Tutup
-        </button>
-        <button type="button" id="detailEditBtn" class="min-h-[46px] px-5 py-2.5 text-sm sm:text-base font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-sm inline-flex items-center justify-center gap-2">
-          <i data-lucide="pencil" class="w-4 h-4"></i>
-          <span>Edit Perangkat & Koneksi</span>
-        </button>
+      <div class="px-5 sm:px-7 py-4 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
+        <div id="detailQuickStatusGroup" class="flex flex-wrap items-center gap-2"></div>
+        <div class="flex items-stretch sm:items-center justify-end gap-2.5">
+          <button type="button" onclick="closeDetailModal()" class="min-h-[46px] px-4 py-2.5 text-sm sm:text-base font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-100">
+            Tutup
+          </button>
+          <button type="button" id="detailEditBtn" class="min-h-[46px] px-5 py-2.5 text-sm sm:text-base font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-sm inline-flex items-center justify-center gap-2">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+            <span>Edit Perangkat</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -301,7 +324,9 @@
             <select id="fieldStatus" required class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500">
               <option value="Normal">Normal</option>
               <option value="Standby">Standby</option>
+              <option value="Service">Sedang Diservice</option>
               <option value="Rusak">Rusak</option>
+              <option value="Disposal">Barang Disposal</option>
             </select>
           </div>
         </div>
@@ -322,16 +347,22 @@
         <div id="sectionKomputer" class="hidden space-y-5 pt-4 border-t border-slate-200">
           <div class="space-y-2">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <label class="block text-sm font-bold text-slate-700">Terhubung ke Monitor (Pilih Kode Aset)</label>
-              <input type="text" id="filterMonitorInput" oninput="filterChecklist('monitorChecklist', this.value)" placeholder="Filter kode/nama monitor..." class="px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 sm:w-60" />
+              <div>
+                <label class="block text-sm font-bold text-slate-700">Terhubung ke Monitor (Hanya Unit Belum Terpasang)</label>
+                <p id="availableMonitorHint" class="text-xs text-slate-500"></p>
+              </div>
+              <input type="text" id="filterMonitorInput" oninput="filterChecklist('monitorChecklist', this.value)" placeholder="Filter kode/nama monitor..." class="px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 sm:w-60 shrink-0" />
             </div>
             <div id="monitorChecklist" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-48 overflow-y-auto p-3 bg-slate-50 rounded-xl border border-slate-200"></div>
           </div>
 
           <div class="space-y-2">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <label class="block text-sm font-bold text-slate-700">Terhubung ke Printer (Pilih Kode Aset)</label>
-              <input type="text" id="filterPrinterInput" oninput="filterChecklist('printerChecklist', this.value)" placeholder="Filter kode/nama printer..." class="px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 sm:w-60" />
+              <div>
+                <label class="block text-sm font-bold text-slate-700">Terhubung ke Printer (Hanya Unit Belum Terpasang)</label>
+                <p id="availablePrinterHint" class="text-xs text-slate-500"></p>
+              </div>
+              <input type="text" id="filterPrinterInput" oninput="filterChecklist('printerChecklist', this.value)" placeholder="Filter kode/nama printer..." class="px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 sm:w-60 shrink-0" />
             </div>
             <div id="printerChecklist" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-48 overflow-y-auto p-3 bg-slate-50 rounded-xl border border-slate-200"></div>
           </div>
@@ -397,6 +428,7 @@
     const API_ENDPOINT = '/api/devices';
     const PRIMARY_CATEGORIES = ['Komputer', 'Panel'];
     const SUPPORT_CATEGORIES = ['Monitor', 'Printer', 'Switch', 'UPS', 'Lainnya'];
+    const ALL_CATEGORIES = [...PRIMARY_CATEGORIES, ...SUPPORT_CATEGORIES];
     const PREFIX_MAP = {
       Komputer: 'KOM',
       Monitor: 'MON',
@@ -408,7 +440,7 @@
     };
 
     let devices = [];
-    let mainTab = 'UTAMA'; // 'UTAMA' | 'PENDUKUNG'
+    let mainTab = 'UTAMA'; // 'UTAMA' | 'PENDUKUNG' | 'SERVICE' | 'DISPOSAL'
     let subCategory = 'Semua';
     let quickFilter = 'ALL'; // 'ALL' | 'NO_UPS' | 'UPS_BROKEN' | 'RUSAK' | 'UNASSIGNED'
     let tempManualItems = [];
@@ -420,6 +452,12 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function getStatusLabel(status) {
+      if (status === 'Service') return 'Sedang Diservice';
+      if (status === 'Disposal') return 'Barang Disposal';
+      return status || 'Normal';
     }
 
     function showToast(msg) {
@@ -512,6 +550,7 @@
       document.querySelectorAll('.stat-card').forEach((el) => {
         el.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50/40');
       });
+      if (!cardKey) return;
       const activeEl = document.getElementById(`card-${cardKey}`);
       if (activeEl) {
         activeEl.classList.add('ring-2', 'ring-indigo-500', 'bg-indigo-50/40');
@@ -523,21 +562,41 @@
       if (resetFilters) {
         subCategory = 'Semua';
         quickFilter = 'ALL';
-        highlightStatCard(tabName === 'UTAMA' ? 'UTAMA_ALL' : '');
+        highlightStatCard(tabName === 'SERVICE' ? 'SERVICE' : '');
       }
 
       const btnUtama = document.getElementById('tabMainUtama');
       const btnPendukung = document.getElementById('tabMainPendukung');
+      const btnService = document.getElementById('tabMainService');
+      const btnDisposal = document.getElementById('tabMainDisposal');
       const helper = document.getElementById('tabHelperText');
 
+      const baseInactive = 'min-h-[42px] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-white/60';
+
+      btnUtama.className = mainTab === 'UTAMA'
+        ? 'min-h-[42px] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-white text-indigo-700 shadow-sm'
+        : baseInactive;
+
+      btnPendukung.className = mainTab === 'PENDUKUNG'
+        ? 'min-h-[42px] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-white text-indigo-700 shadow-sm'
+        : baseInactive;
+
+      btnService.className = mainTab === 'SERVICE'
+        ? 'min-h-[42px] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-cyan-600 text-white shadow-sm'
+        : 'min-h-[42px] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-cyan-800 hover:bg-cyan-50';
+
+      btnDisposal.className = mainTab === 'DISPOSAL'
+        ? 'min-h-[42px] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-slate-800 text-white shadow-sm'
+        : 'min-h-[42px] px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-700 hover:bg-slate-200/70';
+
       if (mainTab === 'UTAMA') {
-        btnUtama.className = 'min-h-[42px] px-4 lg:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-white text-indigo-700 shadow-sm';
-        btnPendukung.className = 'min-h-[42px] px-4 lg:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
         helper.innerHTML = 'Klik baris atau tombol <strong>Detail</strong> pada Komputer / Panel untuk melihat rincian lengkap setiap kode aset di dalamnya.';
-      } else {
-        btnPendukung.className = 'min-h-[42px] px-4 lg:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-white text-indigo-700 shadow-sm';
-        btnUtama.className = 'min-h-[42px] px-4 lg:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
+      } else if (mainTab === 'PENDUKUNG') {
         helper.innerHTML = 'Daftar seluruh <strong>Monitor, Printer, Switch, UPS & Lainnya</strong> beserta kode aset perangkat utama tempat unit terpasang.';
+      } else if (mainTab === 'SERVICE') {
+        helper.innerHTML = 'Menampilkan seluruh perangkat dari semua kategori yang berstatus <strong>Sedang Diservice</strong>.';
+      } else if (mainTab === 'DISPOSAL') {
+        helper.innerHTML = 'Arsip perangkat yang sudah masuk kategori <strong>Barang Disposal</strong> (dihapusbukukan / tidak aktif).';
       }
 
       renderSubCategoryTabs();
@@ -547,11 +606,7 @@
     function applyStatShortcut(shortcut) {
       highlightStatCard(shortcut);
 
-      if (shortcut === 'UTAMA_ALL') {
-        mainTab = 'UTAMA';
-        subCategory = 'Semua';
-        quickFilter = 'ALL';
-      } else if (shortcut === 'ONLY_KOMPUTER') {
+      if (shortcut === 'ONLY_KOMPUTER') {
         mainTab = 'UTAMA';
         subCategory = 'Komputer';
         quickFilter = 'ALL';
@@ -567,9 +622,17 @@
         mainTab = 'UTAMA';
         subCategory = 'Semua';
         quickFilter = 'UPS_BROKEN';
+      } else if (shortcut === 'SERVICE') {
+        mainTab = 'SERVICE';
+        subCategory = 'Semua';
+        quickFilter = 'ALL';
       } else if (shortcut === 'RUSAK') {
-        const brokenInUtama = devices.some((d) => PRIMARY_CATEGORIES.includes(d.category) && d.status === 'Rusak');
-        const brokenInPendukung = devices.some((d) => !PRIMARY_CATEGORIES.includes(d.category) && d.status === 'Rusak');
+        const brokenInUtama = devices.some(
+          (d) => PRIMARY_CATEGORIES.includes(d.category) && d.status === 'Rusak'
+        );
+        const brokenInPendukung = devices.some(
+          (d) => !PRIMARY_CATEGORIES.includes(d.category) && d.status === 'Rusak'
+        );
         if (!brokenInUtama && brokenInPendukung) {
           mainTab = 'PENDUKUNG';
         } else {
@@ -583,63 +646,102 @@
     }
 
     function updateStats() {
-      const utamaList = devices.filter((d) => PRIMARY_CATEGORIES.includes(d.category));
-      const pendukungList = devices.filter((d) => !PRIMARY_CATEGORIES.includes(d.category));
+      const activeDevices = devices.filter((d) => d.status !== 'Disposal');
+      const utamaList = activeDevices.filter((d) => PRIMARY_CATEGORIES.includes(d.category));
+      const pendukungList = activeDevices.filter((d) => !PRIMARY_CATEGORIES.includes(d.category));
+      const serviceList = devices.filter((d) => d.status === 'Service');
+      const disposalList = devices.filter((d) => d.status === 'Disposal');
 
-      const komputerCount = devices.filter((d) => d.category === 'Komputer').length;
-      const panelCount = devices.filter((d) => d.category === 'Panel').length;
-      const rusakCount = devices.filter((d) => d.status === 'Rusak').length;
+      const komputerCount = activeDevices.filter((d) => d.category === 'Komputer').length;
+      const panelCount = activeDevices.filter((d) => d.category === 'Panel').length;
+      const rusakCount = activeDevices.filter((d) => d.status === 'Rusak').length;
 
       const noUpsCount = utamaList.filter(
         (d) => d.ups_status === 'Belum Isi UPS' || d.ups_status === 'Belum Ada UPS' || !d.ups_status
       ).length;
 
-      const upsBrokenCount = devices.filter(
+      const upsBrokenCount = activeDevices.filter(
         (d) =>
           (d.category === 'UPS' && d.status === 'Rusak') ||
           (PRIMARY_CATEGORIES.includes(d.category) && d.ups_status === 'UPS Rusak')
       ).length;
 
-      document.getElementById('statUtama').textContent = utamaList.length;
       document.getElementById('statKomputer').textContent = komputerCount;
       document.getElementById('statPanel').textContent = panelCount;
       document.getElementById('statNoUps').textContent = noUpsCount;
       document.getElementById('statUpsBroken').textContent = upsBrokenCount;
+      document.getElementById('statService').textContent = serviceList.length;
       document.getElementById('statRusak').textContent = rusakCount;
 
       document.getElementById('badgeCountUtama').textContent = utamaList.length;
       document.getElementById('badgeCountPendukung').textContent = pendukungList.length;
+      document.getElementById('badgeCountService').textContent = serviceList.length;
+      document.getElementById('badgeCountDisposal').textContent = disposalList.length;
     }
 
     function isPeripheralUnassigned(device) {
+      if (device.status === 'Disposal') return false;
       if (device.category === 'Monitor') {
-        return !devices.some((d) => d.category === 'Komputer' && (d.connected_monitors || []).includes(device.id));
+        return !devices.some(
+          (d) => d.category === 'Komputer' && d.status !== 'Disposal' && (d.connected_monitors || []).includes(device.id)
+        );
       }
       if (device.category === 'Printer') {
-        return !devices.some((d) => d.category === 'Komputer' && (d.connected_printers || []).includes(device.id));
+        return !devices.some(
+          (d) => d.category === 'Komputer' && d.status !== 'Disposal' && (d.connected_printers || []).includes(device.id)
+        );
       }
       if (device.category === 'UPS') {
-        const usedAsBackup = devices.some((d) => PRIMARY_CATEGORIES.includes(d.category) && d.ups_id === device.id);
-        const insidePanel = devices.some((d) => d.category === 'Panel' && (d.panel_devices || []).includes(device.id));
+        const usedAsBackup = devices.some(
+          (d) => PRIMARY_CATEGORIES.includes(d.category) && d.status !== 'Disposal' && d.ups_id === device.id
+        );
+        const insidePanel = devices.some(
+          (d) => d.category === 'Panel' && d.status !== 'Disposal' && (d.panel_devices || []).includes(device.id)
+        );
         return !usedAsBackup && !insidePanel;
       }
-      return !devices.some((d) => d.category === 'Panel' && (d.panel_devices || []).includes(device.id));
+      return !devices.some(
+        (d) => d.category === 'Panel' && d.status !== 'Disposal' && (d.panel_devices || []).includes(device.id)
+      );
+    }
+
+    function getBaseListForCurrentTab() {
+      if (mainTab === 'UTAMA') {
+        return devices.filter((d) => PRIMARY_CATEGORIES.includes(d.category) && d.status !== 'Disposal');
+      }
+      if (mainTab === 'PENDUKUNG') {
+        return devices.filter((d) => !PRIMARY_CATEGORIES.includes(d.category) && d.status !== 'Disposal');
+      }
+      if (mainTab === 'SERVICE') {
+        return devices.filter((d) => d.status === 'Service');
+      }
+      return devices.filter((d) => d.status === 'Disposal');
     }
 
     function renderSubCategoryTabs() {
       const container = document.getElementById('subCategoryTabs');
-      const baseList =
-        mainTab === 'UTAMA'
-          ? devices.filter((d) => PRIMARY_CATEGORIES.includes(d.category))
-          : devices.filter((d) => !PRIMARY_CATEGORIES.includes(d.category));
+      const baseList = getBaseListForCurrentTab();
 
-      const cats = mainTab === 'UTAMA' ? ['Semua', ...PRIMARY_CATEGORIES] : ['Semua', ...SUPPORT_CATEGORIES];
+      let cats = ['Semua', ...ALL_CATEGORIES];
+      if (mainTab === 'UTAMA') cats = ['Semua', ...PRIMARY_CATEGORIES];
+      if (mainTab === 'PENDUKUNG') cats = ['Semua', ...SUPPORT_CATEGORIES];
 
       let html = cats
         .map((cat) => {
           const count = cat === 'Semua' ? baseList.length : baseList.filter((d) => d.category === cat).length;
+          // Pada tab SERVICE & DISPOSAL, sembunyikan tab kategori yang 0 agar ringkas
+          if ((mainTab === 'SERVICE' || mainTab === 'DISPOSAL') && cat !== 'Semua' && count === 0) {
+            return '';
+          }
+
           const active = subCategory === cat && quickFilter !== 'UNASSIGNED';
-          const label = cat === 'Semua' ? (mainTab === 'UTAMA' ? 'Semua Utama' : 'Semua Pendukung') : cat;
+          let label = cat;
+          if (cat === 'Semua') {
+            if (mainTab === 'UTAMA') label = 'Semua Utama';
+            else if (mainTab === 'PENDUKUNG') label = 'Semua Pendukung';
+            else if (mainTab === 'SERVICE') label = 'Semua Sedang Diservice';
+            else if (mainTab === 'DISPOSAL') label = 'Semua Barang Disposal';
+          }
 
           return `
             <button
@@ -687,7 +789,6 @@
       return found ? `${found.code} (${found.name})` : null;
     }
 
-    // Helper untuk membuat chip Kode Aset perangkat pendukung dengan sorotan pencarian
     function renderCodeChip(item, queryLower, accentBg, accentBorder, accentText) {
       const isMatch =
         queryLower &&
@@ -698,10 +799,9 @@
         ? 'bg-amber-300 text-slate-950 border-amber-500 ring-2 ring-amber-400/60'
         : `${accentBg} ${accentText} ${accentBorder}`;
 
-      return `<span title="${escapeHtml(item.category)}: ${escapeHtml(item.name)} (${escapeHtml(item.status)})" class="font-mono text-xs sm:text-sm font-black tracking-wide px-2 py-0.5 rounded-md border ${classes}">${escapeHtml(item.code)}</span>`;
+      return `<span title="${escapeHtml(item.category)}: ${escapeHtml(item.name)} (${escapeHtml(getStatusLabel(item.status))})" class="font-mono text-xs sm:text-sm font-black tracking-wide px-2 py-0.5 rounded-md border ${classes}">${escapeHtml(item.code)}</span>`;
     }
 
-    // Ringkasan ringkas pada baris Komputer & Panel yang langsung menampilkan KODE ASET setiap perangkat terhubung
     function buildCompactPrimarySummary(device) {
       const queryLower = document.getElementById('searchInput').value.trim().toLowerCase();
       const groups = [];
@@ -855,19 +955,21 @@
     }
 
     function getStatusBadgeHtml(status) {
+      const label = getStatusLabel(status);
       let statusBadge = 'bg-emerald-50 text-emerald-800 border-emerald-200 font-semibold';
       if (status === 'Standby') statusBadge = 'bg-amber-50 text-amber-800 border-amber-200 font-semibold';
+      if (status === 'Service') statusBadge = 'bg-cyan-50 text-cyan-800 border-cyan-300 font-bold';
       if (status === 'Rusak') statusBadge = 'bg-rose-50 text-rose-800 border-rose-200 font-bold';
-      return `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm border ${statusBadge}">${escapeHtml(status)}</span>`;
+      if (status === 'Disposal') statusBadge = 'bg-slate-200 text-slate-800 border-slate-400 font-bold';
+      return `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm border ${statusBadge}">${escapeHtml(label)}</span>`;
     }
 
     function getFilteredDevices() {
       const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const baseList = getBaseListForCurrentTab();
 
-      return devices.filter((d) => {
+      return baseList.filter((d) => {
         const isPrimary = PRIMARY_CATEGORIES.includes(d.category);
-        if (mainTab === 'UTAMA' && !isPrimary) return false;
-        if (mainTab === 'PENDUKUNG' && isPrimary) return false;
 
         if (subCategory !== 'Semua' && d.category !== subCategory) return false;
 
@@ -902,6 +1004,7 @@
           d.location,
           d.pic,
           d.status,
+          getStatusLabel(d.status),
           d.ups_status,
           d.notes,
           ...relatedLabels
@@ -919,7 +1022,6 @@
       const mobileContainer = document.getElementById('mobileCardsContainer');
       const filtered = getFilteredDevices();
 
-      // Header Tabel dengan Kolom Khusus KODE ASET di posisi pertama
       if (mainTab === 'UTAMA') {
         thead.innerHTML = `
           <tr class="bg-slate-50 border-b border-slate-200 text-xs xl:text-sm font-bold text-slate-600 uppercase tracking-wider">
@@ -934,24 +1036,33 @@
           </tr>
         `;
       } else {
+        const relColTitle =
+          mainTab === 'PENDUKUNG'
+            ? 'Terpasang Pada Kode Utama'
+            : 'Koneksi / Keterangan Relasi';
         thead.innerHTML = `
           <tr class="bg-slate-50 border-b border-slate-200 text-xs xl:text-sm font-bold text-slate-600 uppercase tracking-wider">
             <th class="py-4 px-6 w-[17%] text-indigo-800">Kode Aset</th>
             <th class="py-4 px-5 w-[20%]">Nama Perangkat</th>
             <th class="py-4 px-5 w-[11%]">Kategori</th>
-            <th class="py-4 px-5 w-[17%]">Lokasi & PIC</th>
-            <th class="py-4 px-5 w-[22%]">Terpasang Pada Kode Utama</th>
-            <th class="py-4 px-5 w-[7%]">Status</th>
+            <th class="py-4 px-5 w-[16%]">Lokasi & PIC</th>
+            <th class="py-4 px-5 w-[22%]">${relColTitle}</th>
+            <th class="py-4 px-5 w-[8%]">Status</th>
             <th class="py-4 px-6 text-right w-[6%]">Aksi</th>
           </tr>
         `;
       }
 
       if (filtered.length === 0) {
-        const emptyMsg =
-          mainTab === 'UTAMA'
-            ? 'Belum ada data Komputer atau Panel yang sesuai. Klik "+ Tambah Perangkat" untuk menambahkan.'
-            : 'Tidak ada data perangkat pendukung yang sesuai filter.';
+        let emptyMsg = 'Tidak ada data perangkat yang sesuai filter.';
+        if (mainTab === 'UTAMA') {
+          emptyMsg = 'Belum ada data Komputer atau Panel yang sesuai. Klik "+ Tambah Perangkat" untuk menambahkan.';
+        } else if (mainTab === 'SERVICE') {
+          emptyMsg = 'Tidak ada perangkat yang sedang diservice saat ini.';
+        } else if (mainTab === 'DISPOSAL') {
+          emptyMsg = 'Belum ada data barang disposal.';
+        }
+
         const colSpan = mainTab === 'UTAMA' ? 8 : 7;
         tbody.innerHTML = `
           <tr>
@@ -964,14 +1075,13 @@
         return;
       }
 
-      // 1. Render Kartu Mobile (HP) dengan Kode Aset Hero Badge
+      // 1. Render Kartu Mobile (HP)
       mobileContainer.innerHTML = filtered
         .map((d) => {
           const isPrimary = PRIMARY_CATEGORIES.includes(d.category);
 
           return `
             <article ${isPrimary ? `onclick="openDetailModal('${d.id}')"` : ''} class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5 ${isPrimary ? 'cursor-pointer active:bg-slate-50' : ''}">
-              <!-- Baris Paling Atas: KODE ASET BESAR + Salin + Status -->
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="flex items-center gap-2">
                   <span class="font-mono text-base sm:text-lg font-black tracking-wider text-white bg-indigo-600 px-3.5 py-1.5 rounded-xl shadow-2xs">
@@ -1051,9 +1161,10 @@
         })
         .join('');
 
-      // 2. Render Tabel Desktop / Layar Besar dengan Kolom Kode Aset Khusus
+      // 2. Render Tabel Desktop / Layar Besar
       tbody.innerHTML = filtered
         .map((d) => {
+          const isPrimary = PRIMARY_CATEGORIES.includes(d.category);
           const codeCellHtml = `
             <td class="py-4 px-6 whitespace-nowrap">
               <div class="inline-flex items-center gap-1.5">
@@ -1115,8 +1226,9 @@
             `;
           }
 
+          const relContent = isPrimary ? buildCompactPrimarySummary(d) : buildSupportParentBadges(d);
           return `
-            <tr class="hover:bg-slate-50/90 transition align-middle group">
+            <tr ${isPrimary ? `onclick="openDetailModal('${d.id}')"` : ''} class="hover:bg-slate-50/90 transition align-middle group ${isPrimary ? 'cursor-pointer' : ''}">
               ${codeCellHtml}
               <td class="py-4 px-5">
                 <div class="text-base xl:text-lg font-bold text-slate-900 leading-snug">${escapeHtml(d.name)}</div>
@@ -1132,13 +1244,20 @@
                 <div class="text-sm text-slate-500 mt-0.5">PIC: ${escapeHtml(d.pic || '-')}</div>
               </td>
               <td class="py-4 px-5">
-                ${buildSupportParentBadges(d)}
+                ${relContent}
               </td>
               <td class="py-4 px-5">
                 ${getStatusBadgeHtml(d.status)}
               </td>
-              <td class="py-4 px-6 text-right whitespace-nowrap">
+              <td class="py-4 px-6 text-right whitespace-nowrap" onclick="event.stopPropagation()">
                 <div class="inline-flex items-center gap-1.5">
+                  ${
+                    isPrimary
+                      ? `<button onclick="openDetailModal('${d.id}')" class="p-2.5 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl border border-transparent hover:border-indigo-200 transition" title="Lihat Rincian Perangkat">
+                          <i data-lucide="eye" class="w-5 h-5"></i>
+                        </button>`
+                      : ''
+                  }
                   <button onclick="openModal('${d.id}')" class="p-2.5 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl border border-transparent hover:border-indigo-200 transition" title="Edit">
                     <i data-lucide="pencil" class="w-5 h-5"></i>
                   </button>
@@ -1153,6 +1272,43 @@
         .join('');
 
       lucide.createIcons();
+    }
+
+    // =========================================================
+    // QUICK STATUS UPDATE (SEDANG DISERVICE / BARANG DISPOSAL)
+    // =========================================================
+    async function quickUpdateStatus(deviceId, newStatus) {
+      const device = getDeviceById(deviceId);
+      if (!device) return;
+
+      if (newStatus === 'Disposal') {
+        const ok = confirm(`Pindahkan ${device.code} (${device.name}) ke Barang Disposal?`);
+        if (!ok) return;
+      }
+
+      try {
+        const payload = {
+          ...device,
+          status: newStatus
+        };
+        const res = await fetch(API_ENDPOINT, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          throw new Error(json.error || 'Gagal memperbarui status perangkat.');
+        }
+
+        await fetchDevices();
+        if (!document.getElementById('detailModal').classList.contains('hidden')) {
+          openDetailModal(deviceId);
+        }
+        showToast(`${device.code} diubah menjadi "${getStatusLabel(newStatus)}".`);
+      } catch (err) {
+        alert(`Error: ${err.message}`);
+      }
     }
 
     // =========================================================
@@ -1201,6 +1357,35 @@
       document.getElementById('detailName').textContent = device.name;
       document.getElementById('detailLocation').textContent = device.location;
       document.getElementById('detailPic').textContent = device.pic || '-';
+
+      // Tombol aksi cepat Sedang Diservice & Barang Disposal di modal detail
+      const quickGroup = document.getElementById('detailQuickStatusGroup');
+      let quickButtonsHtml = '';
+      if (device.status !== 'Service') {
+        quickButtonsHtml += `
+          <button type="button" onclick="quickUpdateStatus('${device.id}', 'Service')" class="min-h-[42px] px-3.5 py-2 text-xs sm:text-sm font-bold text-cyan-900 bg-cyan-50 hover:bg-cyan-100 border border-cyan-300 rounded-xl inline-flex items-center gap-1.5 transition">
+            <i data-lucide="wrench" class="w-4 h-4 text-cyan-700"></i>
+            <span>Sedang Diservice</span>
+          </button>
+        `;
+      } else {
+        quickButtonsHtml += `
+          <button type="button" onclick="quickUpdateStatus('${device.id}', 'Normal')" class="min-h-[42px] px-3.5 py-2 text-xs sm:text-sm font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl inline-flex items-center gap-1.5 transition">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-700"></i>
+            <span>Selesai Service (Normal)</span>
+          </button>
+        `;
+      }
+
+      if (device.status !== 'Disposal') {
+        quickButtonsHtml += `
+          <button type="button" onclick="quickUpdateStatus('${device.id}', 'Disposal')" class="min-h-[42px] px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-800 bg-slate-200/80 hover:bg-slate-300 border border-slate-400 rounded-xl inline-flex items-center gap-1.5 transition">
+            <i data-lucide="archive-x" class="w-4 h-4 text-slate-700"></i>
+            <span>Barang Disposal</span>
+          </button>
+        `;
+      }
+      quickGroup.innerHTML = quickButtonsHtml;
 
       const body = document.getElementById('detailBody');
       let sectionsHtml = '';
@@ -1332,10 +1517,13 @@
       });
     }
 
-    function renderChecklist(containerId, items, selectedIds, showCategoryTag = false) {
+    function renderChecklist(containerId, items, selectedIds, showCategoryTag = false, emptyCustomMessage = '') {
       const container = document.getElementById(containerId);
       if (items.length === 0) {
-        container.innerHTML = `<p class="text-sm text-slate-400 italic col-span-2 py-2">Belum ada data perangkat kategori ini. Tambahkan terlebih dahulu melalui menu Tambah Perangkat.</p>`;
+        const msg =
+          emptyCustomMessage ||
+          'Belum ada data perangkat kategori ini. Tambahkan terlebih dahulu melalui menu Tambah Perangkat.';
+        container.innerHTML = `<p class="text-sm text-slate-400 italic col-span-2 py-2">${msg}</p>`;
         return;
       }
       container.innerHTML = items
@@ -1390,14 +1578,16 @@
     }
 
     function populateUpsSelect(selectedUpsId = '') {
-      const upsList = devices.filter((d) => d.category === 'UPS');
+      const upsList = devices.filter(
+        (d) => d.category === 'UPS' && (d.status !== 'Disposal' || d.id === selectedUpsId)
+      );
       const select = document.getElementById('fieldUpsId');
       select.innerHTML =
         `<option value="">-- Tanpa Referensi Kode UPS --</option>` +
         upsList
           .map(
             (u) =>
-              `<option value="${u.id}" ${u.id === selectedUpsId ? 'selected' : ''}>[${escapeHtml(u.code)}] ${escapeHtml(u.name)} — ${escapeHtml(u.status)}</option>`
+              `<option value="${u.id}" ${u.id === selectedUpsId ? 'selected' : ''}>[${escapeHtml(u.code)}] ${escapeHtml(u.name)} — ${escapeHtml(getStatusLabel(u.status))}</option>`
           )
           .join('');
     }
@@ -1444,22 +1634,73 @@
       secUps.classList.toggle('hidden', cat !== 'Komputer' && cat !== 'Panel');
 
       if (cat === 'Komputer') {
-        const monitors = devices.filter((d) => d.category === 'Monitor');
-        const printers = devices.filter((d) => d.category === 'Printer');
+        const currentPcId = editingDevice?.id || null;
+        const alreadySelectedMonitors = editingDevice?.connected_monitors || [];
+        const alreadySelectedPrinters = editingDevice?.connected_printers || [];
+
+        // Kumpulkan semua Monitor & Printer yang sudah memiliki Komputer induk lain
+        const assignedMonitorIds = new Set();
+        const assignedPrinterIds = new Set();
+
+        devices.forEach((d) => {
+          if (d.category === 'Komputer' && d.id !== currentPcId) {
+            (d.connected_monitors || []).forEach((mId) => assignedMonitorIds.add(mId));
+            (d.connected_printers || []).forEach((pId) => assignedPrinterIds.add(pId));
+          }
+        });
+
+        const availableMonitors = devices.filter(
+          (d) =>
+            d.category === 'Monitor' &&
+            (d.status !== 'Disposal' || alreadySelectedMonitors.includes(d.id)) &&
+            (!assignedMonitorIds.has(d.id) || alreadySelectedMonitors.includes(d.id))
+        );
+
+        const availablePrinters = devices.filter(
+          (d) =>
+            d.category === 'Printer' &&
+            (d.status !== 'Disposal' || alreadySelectedPrinters.includes(d.id)) &&
+            (!assignedPrinterIds.has(d.id) || alreadySelectedPrinters.includes(d.id))
+        );
+
+        document.getElementById('availableMonitorHint').textContent =
+          `Menampilkan ${availableMonitors.length} monitor yang belum terhubung ke komputer lain.`;
+        document.getElementById('availablePrinterHint').textContent =
+          `Menampilkan ${availablePrinters.length} printer yang belum terhubung ke komputer lain.`;
+
         document.getElementById('filterMonitorInput').value = '';
         document.getElementById('filterPrinterInput').value = '';
-        renderChecklist('monitorChecklist', monitors, editingDevice?.connected_monitors || []);
-        renderChecklist('printerChecklist', printers, editingDevice?.connected_printers || []);
+
+        renderChecklist(
+          'monitorChecklist',
+          availableMonitors,
+          alreadySelectedMonitors,
+          false,
+          'Semua monitor yang ada sudah terhubung ke komputer lain (atau belum ada unit monitor baru).'
+        );
+        renderChecklist(
+          'printerChecklist',
+          availablePrinters,
+          alreadySelectedPrinters,
+          false,
+          'Semua printer yang ada sudah terhubung ke komputer lain (atau belum ada unit printer baru).'
+        );
       }
 
       if (cat === 'Panel') {
         const allowedInPanel = ['Switch', 'Komputer', 'UPS', 'Lainnya'];
+        const selectedPanelIds = editingDevice?.panel_devices || [];
         const panelCandidates = devices
-          .filter((d) => d.id !== editingDevice?.id && allowedInPanel.includes(d.category))
+          .filter(
+            (d) =>
+              d.id !== editingDevice?.id &&
+              allowedInPanel.includes(d.category) &&
+              (d.status !== 'Disposal' || selectedPanelIds.includes(d.id))
+          )
           .sort((a, b) => a.category.localeCompare(b.category) || a.code.localeCompare(b.code, undefined, { numeric: true }));
 
         document.getElementById('filterPanelInput').value = '';
-        renderChecklist('panelDevicesChecklist', panelCandidates, editingDevice?.panel_devices || [], true);
+        renderChecklist('panelDevicesChecklist', panelCandidates, selectedPanelIds, true);
         tempManualItems = [...(editingDevice?.panel_manual_items || [])];
         renderManualItemsTags();
       }
@@ -1519,7 +1760,8 @@
         } else {
           document.getElementById('fieldCategory').value = mainTab === 'PENDUKUNG' ? 'Monitor' : 'Komputer';
         }
-        document.getElementById('fieldStatus').value = 'Normal';
+        document.getElementById('fieldStatus').value =
+          mainTab === 'SERVICE' ? 'Service' : mainTab === 'DISPOSAL' ? 'Disposal' : 'Normal';
         onCategoryChange(null);
       }
 
@@ -1620,7 +1862,7 @@
           ...(d.panel_manual_items || [])
         ].join('; ');
 
-        return [d.code, d.name, d.category, d.location, d.pic, d.status, d.ups_status, upsName, rels, d.notes]
+        return [d.code, d.name, d.category, d.location, d.pic, getStatusLabel(d.status), d.ups_status, upsName, rels, d.notes]
           .map((v) => `"${String(v || '').replace(/"/g, '""')}"`)
           .join(',');
       });
