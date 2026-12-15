@@ -169,7 +169,7 @@
         </div>
 
         <p id="tabHelperText" class="text-xs sm:text-sm text-slate-500">
-          Klik baris atau tombol <strong>Detail</strong> pada Komputer / Panel untuk melihat Monitor, Printer, Switch & isi di dalamnya.
+          Klik baris atau tombol <strong>Detail</strong> pada Komputer / Panel untuk melihat rincian lengkap setiap kode aset di dalamnya.
         </p>
       </div>
 
@@ -177,13 +177,13 @@
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
         <div id="subCategoryTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 xl:pb-0"></div>
 
-        <div class="relative w-full xl:w-[420px] shrink-0">
+        <div class="relative w-full xl:w-[440px] shrink-0">
           <i data-lucide="search" class="w-5 h-5 text-indigo-600 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
           <input
             type="text"
             id="searchInput"
             oninput="renderViews()"
-            placeholder="Cari Kode Aset (misal: PCRMY146), nama, lokasi, PIC..."
+            placeholder="Cari Kode Aset (PC, Monitor, Switch, UPS, Panel), lokasi, PIC..."
             class="w-full min-h-[46px] pl-11 pr-4 py-2 text-base font-medium border-2 border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
         </div>
@@ -220,6 +220,9 @@
         <div class="space-y-2">
           <div class="flex items-center gap-2.5 flex-wrap">
             <span id="detailCode" class="font-mono text-base sm:text-xl font-black tracking-wider text-white bg-indigo-600 px-3.5 py-1 rounded-xl shadow-xs"></span>
+            <button type="button" id="detailCopyBtn" title="Salin Kode Aset" class="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-50 transition">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+            </button>
             <span id="detailCategory" class="px-3 py-1 rounded-xl text-xs sm:text-sm font-bold bg-slate-200/90 text-slate-800"></span>
             <span id="detailStatusBadge"></span>
           </div>
@@ -265,7 +268,7 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           <div>
-            <label class="block text-sm font-bold text-indigo-900 mb-1.5">Kode Aset (Acuan Utama) *</label>
+            <label class="block text-sm font-bold text-indigo-900 mb-1.5">Kode Aset (Acuan Utama Semua Perangkat) *</label>
             <input type="text" id="fieldCode" required placeholder="Contoh: KOM-001" class="w-full min-h-[48px] px-3.5 py-2.5 text-base sm:text-lg font-extrabold tracking-wider text-indigo-950 bg-indigo-50/50 border-2 border-indigo-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 uppercase font-mono" />
           </div>
 
@@ -289,8 +292,8 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           <div>
-            <label class="block text-sm font-bold text-slate-700 mb-1.5">Nama / Label Perangkat *</label>
-            <input type="text" id="fieldName" required placeholder="Contoh: PC Admin 01 / Panel Server Lt.2" class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500" />
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">Nama / Merk Perangkat *</label>
+            <input type="text" id="fieldName" required placeholder="Contoh: PC Admin 01 / LG 24MK430" class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500" />
           </div>
 
           <div>
@@ -317,22 +320,33 @@
 
         <!-- Section Dinamis: Khusus KOMPUTER -->
         <div id="sectionKomputer" class="hidden space-y-5 pt-4 border-t border-slate-200">
-          <div>
-            <label class="block text-sm font-bold text-slate-700 mb-2">Terhubung ke Monitor (Bisa pilih lebih dari satu)</label>
+          <div class="space-y-2">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <label class="block text-sm font-bold text-slate-700">Terhubung ke Monitor (Pilih Kode Aset)</label>
+              <input type="text" id="filterMonitorInput" oninput="filterChecklist('monitorChecklist', this.value)" placeholder="Filter kode/nama monitor..." class="px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 sm:w-60" />
+            </div>
             <div id="monitorChecklist" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-48 overflow-y-auto p-3 bg-slate-50 rounded-xl border border-slate-200"></div>
           </div>
 
-          <div>
-            <label class="block text-sm font-bold text-slate-700 mb-2">Terhubung ke Printer (Bisa pilih lebih dari satu)</label>
+          <div class="space-y-2">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <label class="block text-sm font-bold text-slate-700">Terhubung ke Printer (Pilih Kode Aset)</label>
+              <input type="text" id="filterPrinterInput" oninput="filterChecklist('printerChecklist', this.value)" placeholder="Filter kode/nama printer..." class="px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 sm:w-60" />
+            </div>
             <div id="printerChecklist" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-48 overflow-y-auto p-3 bg-slate-50 rounded-xl border border-slate-200"></div>
           </div>
         </div>
 
         <!-- Section Dinamis: Khusus PANEL -->
         <div id="sectionPanel" class="hidden space-y-5 pt-4 border-t border-slate-200">
-          <div>
-            <label class="block text-sm font-bold text-slate-700 mb-1">Perangkat Inventaris di Dalam Panel</label>
-            <p class="text-xs sm:text-sm text-slate-500 mb-2.5">Centang seluruh perangkat yang terpasang di dalam panel ini (bisa beberapa Switch, Komputer, UPS, maupun perangkat Lainnya sekaligus).</p>
+          <div class="space-y-2">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <label class="block text-sm font-bold text-slate-700">Perangkat Inventaris di Dalam Panel</label>
+                <p class="text-xs text-slate-500">Centang kode aset Switch, Komputer, UPS, atau perangkat Lainnya di dalam panel ini.</p>
+              </div>
+              <input type="text" id="filterPanelInput" oninput="filterChecklist('panelDevicesChecklist', this.value)" placeholder="Filter kode/nama unit..." class="px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 sm:w-60 shrink-0" />
+            </div>
             <div id="panelDevicesChecklist" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-56 overflow-y-auto p-3 bg-slate-50 rounded-xl border border-slate-200"></div>
           </div>
 
@@ -355,7 +369,7 @@
             </div>
 
             <div id="upsUnitWrapper">
-              <label class="block text-sm font-bold text-slate-700 mb-1.5">Pilih Unit UPS Terhubung</label>
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">Pilih Kode Aset UPS Terhubung</label>
               <select id="fieldUpsId" onchange="onUpsUnitSelected()" class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500"></select>
             </div>
           </div>
@@ -404,7 +418,8 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function showToast(msg) {
@@ -415,23 +430,22 @@
       window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
     }
 
-    function copyAssetCode(event, deviceId) {
+    function copyCodeText(event, code) {
       if (event) event.stopPropagation();
-      const dev = getDeviceById(deviceId);
-      if (!dev) return;
+      if (!code) return;
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(dev.code).then(() => {
-          showToast(`Kode aset ${dev.code} disalin!`);
+        navigator.clipboard.writeText(code).then(() => {
+          showToast(`Kode aset ${code} disalin!`);
         });
       } else {
         const tempInput = document.createElement('input');
-        tempInput.value = dev.code;
+        tempInput.value = code;
         document.body.appendChild(tempInput);
         tempInput.select();
         document.execCommand('copy');
         document.body.removeChild(tempInput);
-        showToast(`Kode aset ${dev.code} disalin!`);
+        showToast(`Kode aset ${code} disalin!`);
       }
     }
 
@@ -519,11 +533,11 @@
       if (mainTab === 'UTAMA') {
         btnUtama.className = 'min-h-[42px] px-4 lg:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-white text-indigo-700 shadow-sm';
         btnPendukung.className = 'min-h-[42px] px-4 lg:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
-        helper.innerHTML = 'Klik baris atau tombol <strong>Detail</strong> pada Komputer / Panel untuk melihat Monitor, Printer, Switch & isi di dalamnya.';
+        helper.innerHTML = 'Klik baris atau tombol <strong>Detail</strong> pada Komputer / Panel untuk melihat rincian lengkap setiap kode aset di dalamnya.';
       } else {
         btnPendukung.className = 'min-h-[42px] px-4 lg:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-white text-indigo-700 shadow-sm';
         btnUtama.className = 'min-h-[42px] px-4 lg:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
-        helper.innerHTML = 'Daftar seluruh <strong>Monitor, Printer, Switch, UPS & Lainnya</strong> beserta status keterpasangannya pada perangkat utama.';
+        helper.innerHTML = 'Daftar seluruh <strong>Monitor, Printer, Switch, UPS & Lainnya</strong> beserta kode aset perangkat utama tempat unit terpasang.';
       }
 
       renderSubCategoryTabs();
@@ -673,18 +687,51 @@
       return found ? `${found.code} (${found.name})` : null;
     }
 
+    // Helper untuk membuat chip Kode Aset perangkat pendukung dengan sorotan pencarian
+    function renderCodeChip(item, queryLower, accentBg, accentBorder, accentText) {
+      const isMatch =
+        queryLower &&
+        (String(item.code || '').toLowerCase().includes(queryLower) ||
+          String(item.name || '').toLowerCase().includes(queryLower));
+
+      const classes = isMatch
+        ? 'bg-amber-300 text-slate-950 border-amber-500 ring-2 ring-amber-400/60'
+        : `${accentBg} ${accentText} ${accentBorder}`;
+
+      return `<span title="${escapeHtml(item.category)}: ${escapeHtml(item.name)} (${escapeHtml(item.status)})" class="font-mono text-xs sm:text-sm font-black tracking-wide px-2 py-0.5 rounded-md border ${classes}">${escapeHtml(item.code)}</span>`;
+    }
+
+    // Ringkasan ringkas pada baris Komputer & Panel yang langsung menampilkan KODE ASET setiap perangkat terhubung
     function buildCompactPrimarySummary(device) {
-      const pills = [];
+      const queryLower = document.getElementById('searchInput').value.trim().toLowerCase();
+      const groups = [];
 
       if (device.category === 'Komputer') {
-        const monCount = (device.connected_monitors || []).filter((id) => getDeviceById(id)).length;
-        const prtCount = (device.connected_printers || []).filter((id) => getDeviceById(id)).length;
+        const monitors = (device.connected_monitors || []).map(getDeviceById).filter(Boolean);
+        const printers = (device.connected_printers || []).map(getDeviceById).filter(Boolean);
 
-        if (monCount > 0) {
-          pills.push(`<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold bg-sky-50 text-sky-800 border border-sky-200"><i data-lucide="monitor" class="w-3.5 h-3.5"></i> ${monCount} Monitor</span>`);
+        if (monitors.length > 0) {
+          const chips = monitors
+            .map((m) => renderCodeChip(m, queryLower, 'bg-sky-100/90', 'border-sky-300', 'text-sky-950'))
+            .join('');
+          groups.push(`
+            <div class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-50/80 border border-sky-200">
+              <span class="inline-flex items-center gap-1 text-xs font-bold text-sky-800"><i data-lucide="monitor" class="w-3.5 h-3.5"></i> Monitor:</span>
+              ${chips}
+            </div>
+          `);
         }
-        if (prtCount > 0) {
-          pills.push(`<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold bg-purple-50 text-purple-800 border border-purple-200"><i data-lucide="printer" class="w-3.5 h-3.5"></i> ${prtCount} Printer</span>`);
+
+        if (printers.length > 0) {
+          const chips = printers
+            .map((p) => renderCodeChip(p, queryLower, 'bg-purple-100/90', 'border-purple-300', 'text-purple-950'))
+            .join('');
+          groups.push(`
+            <div class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl bg-purple-50/80 border border-purple-200">
+              <span class="inline-flex items-center gap-1 text-xs font-bold text-purple-800"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Printer:</span>
+              ${chips}
+            </div>
+          `);
         }
       }
 
@@ -692,30 +739,38 @@
         const innerDevices = (device.panel_devices || []).map(getDeviceById).filter(Boolean);
         const manualCount = (device.panel_manual_items || []).length;
 
-        const grouped = {};
+        const groupedByCategory = {};
         innerDevices.forEach((item) => {
-          grouped[item.category] = (grouped[item.category] || 0) + 1;
+          if (!groupedByCategory[item.category]) groupedByCategory[item.category] = [];
+          groupedByCategory[item.category].push(item);
         });
 
-        Object.entries(grouped).forEach(([cat, count]) => {
-          pills.push(`<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200">${count} ${escapeHtml(cat)}</span>`);
+        Object.entries(groupedByCategory).forEach(([cat, list]) => {
+          const chips = list
+            .map((it) => renderCodeChip(it, queryLower, 'bg-indigo-100/90', 'border-indigo-300', 'text-indigo-950'))
+            .join('');
+          groups.push(`
+            <div class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-50/80 border border-indigo-200">
+              <span class="text-xs font-bold text-indigo-900">${escapeHtml(cat)}:</span>
+              ${chips}
+            </div>
+          `);
         });
 
         if (manualCount > 0) {
-          pills.push(`<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 border border-slate-200">+${manualCount} Komponen</span>`);
+          groups.push(`
+            <span class="inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+              +${manualCount} Komponen Panel
+            </span>
+          `);
         }
       }
 
-      if (pills.length === 0) {
+      if (groups.length === 0) {
         return `<span class="text-sm text-slate-400 italic">Belum ada perangkat terhubung</span>`;
       }
 
-      return `
-        <div class="flex flex-wrap items-center gap-1.5">
-          ${pills.join('')}
-          <span class="text-xs font-semibold text-indigo-600 ml-1 underline decoration-indigo-300">Lihat rincian</span>
-        </div>
-      `;
+      return `<div class="flex flex-wrap items-center gap-1.5">${groups.join('')}</div>`;
     }
 
     function buildSupportParentBadges(device) {
@@ -725,7 +780,7 @@
         devices
           .filter((d) => d.category === 'Komputer' && (d.connected_monitors || []).includes(device.id))
           .forEach((pc) => {
-            badges.push(`<button type="button" onclick="event.stopPropagation(); openDetailModal('${pc.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition"><span class="font-mono font-black">${escapeHtml(pc.code)}</span> <span>• ${escapeHtml(pc.name)}</span></button>`);
+            badges.push(`<button type="button" onclick="event.stopPropagation(); openDetailModal('${pc.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 transition"><span class="font-mono font-black bg-emerald-200/80 px-2 py-0.5 rounded-md text-emerald-950">${escapeHtml(pc.code)}</span> <span>• ${escapeHtml(pc.name)}</span></button>`);
           });
       }
 
@@ -733,7 +788,7 @@
         devices
           .filter((d) => d.category === 'Komputer' && (d.connected_printers || []).includes(device.id))
           .forEach((pc) => {
-            badges.push(`<button type="button" onclick="event.stopPropagation(); openDetailModal('${pc.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition"><span class="font-mono font-black">${escapeHtml(pc.code)}</span> <span>• ${escapeHtml(pc.name)}</span></button>`);
+            badges.push(`<button type="button" onclick="event.stopPropagation(); openDetailModal('${pc.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 transition"><span class="font-mono font-black bg-emerald-200/80 px-2 py-0.5 rounded-md text-emerald-950">${escapeHtml(pc.code)}</span> <span>• ${escapeHtml(pc.name)}</span></button>`);
           });
       }
 
@@ -741,14 +796,14 @@
         devices
           .filter((d) => PRIMARY_CATEGORIES.includes(d.category) && d.ups_id === device.id)
           .forEach((host) => {
-            badges.push(`<button type="button" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 transition">Backup: <span class="font-mono font-black">${escapeHtml(host.code)}</span> (${escapeHtml(host.name)})</button>`);
+            badges.push(`<button type="button" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50 text-amber-950 border border-amber-200 hover:bg-amber-100 transition">Backup: <span class="font-mono font-black bg-amber-200/80 px-2 py-0.5 rounded-md">${escapeHtml(host.code)}</span> (${escapeHtml(host.name)})</button>`);
           });
       }
 
       devices
         .filter((d) => d.category === 'Panel' && (d.panel_devices || []).includes(device.id))
         .forEach((pnl) => {
-          badges.push(`<button type="button" onclick="event.stopPropagation(); openDetailModal('${pnl.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 transition">Panel: <span class="font-mono font-black">${escapeHtml(pnl.code)}</span> (${escapeHtml(pnl.name)})</button>`);
+          badges.push(`<button type="button" onclick="event.stopPropagation(); openDetailModal('${pnl.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100 transition">Panel: <span class="font-mono font-black bg-indigo-200/80 px-2 py-0.5 rounded-md text-indigo-950">${escapeHtml(pnl.code)}</span> (${escapeHtml(pnl.name)})</button>`);
         });
 
       if (badges.length === 0) {
@@ -765,6 +820,7 @@
 
       const upsObj = device.ups_id ? getDeviceById(device.ups_id) : null;
       const status = device.ups_status || (device.category === 'Panel' ? 'Belum Ada UPS' : 'Belum Isi UPS');
+      const queryLower = document.getElementById('searchInput').value.trim().toLowerCase();
 
       let badgeClass = 'bg-orange-50 text-orange-800 border-orange-200 font-medium';
       if (status.includes('Normal')) {
@@ -772,6 +828,11 @@
       } else if (status === 'UPS Rusak') {
         badgeClass = 'bg-rose-50 text-rose-800 border-rose-200 font-bold';
       }
+
+      const upsCodeHighlight =
+        upsObj && queryLower && String(upsObj.code || '').toLowerCase().includes(queryLower)
+          ? 'bg-amber-300 text-slate-950 border-amber-500 ring-2 ring-amber-400/60'
+          : 'text-indigo-950 bg-indigo-100 border-indigo-300';
 
       return `
         <div class="space-y-1.5">
@@ -781,8 +842,11 @@
           ${
             upsObj
               ? `<div class="text-xs sm:text-sm text-slate-700 flex items-center gap-1.5 flex-wrap">
-                  <span class="font-mono font-extrabold text-indigo-900 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">${escapeHtml(upsObj.code)}</span>
-                  <span>${escapeHtml(upsObj.name)}</span>
+                  <span class="font-mono font-black tracking-wide px-2 py-0.5 rounded-md border ${upsCodeHighlight}">${escapeHtml(upsObj.code)}</span>
+                  <button type="button" onclick="copyCodeText(event, '${escapeHtml(upsObj.code)}')" title="Salin Kode Aset UPS" class="p-1 text-slate-400 hover:text-indigo-700 rounded">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <span class="truncate max-w-[130px]">${escapeHtml(upsObj.name)}</span>
                 </div>`
               : ''
           }
@@ -859,12 +923,12 @@
       if (mainTab === 'UTAMA') {
         thead.innerHTML = `
           <tr class="bg-slate-50 border-b border-slate-200 text-xs xl:text-sm font-bold text-slate-600 uppercase tracking-wider">
-            <th class="py-4 px-6 w-[16%] text-indigo-800">Kode Aset</th>
-            <th class="py-4 px-5 w-[18%]">Nama Perangkat</th>
-            <th class="py-4 px-5 w-[9%]">Kategori</th>
-            <th class="py-4 px-5 w-[14%]">Lokasi & PIC</th>
-            <th class="py-4 px-5 w-[21%]">Perangkat Terhubung / Isi Panel</th>
-            <th class="py-4 px-5 w-[12%]">Status UPS</th>
+            <th class="py-4 px-6 w-[15%] text-indigo-800">Kode Aset</th>
+            <th class="py-4 px-5 w-[16%]">Nama Perangkat</th>
+            <th class="py-4 px-4 w-[8%]">Kategori</th>
+            <th class="py-4 px-5 w-[13%]">Lokasi & PIC</th>
+            <th class="py-4 px-5 w-[25%]">Kode Perangkat Terhubung / Isi Panel</th>
+            <th class="py-4 px-5 w-[13%]">Status & Kode UPS</th>
             <th class="py-4 px-4 w-[5%]">Status</th>
             <th class="py-4 px-6 text-right w-[5%]">Aksi</th>
           </tr>
@@ -876,7 +940,7 @@
             <th class="py-4 px-5 w-[20%]">Nama Perangkat</th>
             <th class="py-4 px-5 w-[11%]">Kategori</th>
             <th class="py-4 px-5 w-[17%]">Lokasi & PIC</th>
-            <th class="py-4 px-5 w-[22%]">Terpasang Pada Perangkat Utama</th>
+            <th class="py-4 px-5 w-[22%]">Terpasang Pada Kode Utama</th>
             <th class="py-4 px-5 w-[7%]">Status</th>
             <th class="py-4 px-6 text-right w-[6%]">Aksi</th>
           </tr>
@@ -913,7 +977,7 @@
                   <span class="font-mono text-base sm:text-lg font-black tracking-wider text-white bg-indigo-600 px-3.5 py-1.5 rounded-xl shadow-2xs">
                     ${escapeHtml(d.code)}
                   </span>
-                  <button type="button" onclick="copyAssetCode(event, '${d.id}')" title="Salin Kode Aset" class="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100">
+                  <button type="button" onclick="copyCodeText(event, '${escapeHtml(d.code)}')" title="Salin Kode Aset" class="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100">
                     <i data-lucide="copy" class="w-4 h-4"></i>
                   </button>
                   <span class="inline-flex items-center px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 border border-slate-200">
@@ -943,11 +1007,11 @@
                 isPrimary
                   ? `
                     <div class="pt-1">
-                      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Status UPS</p>
+                      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Status & Kode UPS</p>
                       ${buildUpsBadge(d)}
                     </div>
                     <div class="pt-1">
-                      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Ringkasan Perangkat Terhubung</p>
+                      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Kode Perangkat Terhubung</p>
                       ${buildCompactPrimarySummary(d)}
                     </div>
                     <div class="pt-3 border-t border-slate-200 grid grid-cols-3 gap-2">
@@ -967,7 +1031,7 @@
                   `
                   : `
                     <div class="pt-1">
-                      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Terpasang Pada</p>
+                      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Terpasang Pada Kode Utama</p>
                       ${buildSupportParentBadges(d)}
                     </div>
                     <div class="pt-3 border-t border-slate-200 grid grid-cols-2 gap-3">
@@ -998,7 +1062,7 @@
                 </span>
                 <button
                   type="button"
-                  onclick="copyAssetCode(event, '${d.id}')"
+                  onclick="copyCodeText(event, '${escapeHtml(d.code)}')"
                   title="Salin Kode Aset"
                   class="p-2 text-slate-400 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition"
                 >
@@ -1016,7 +1080,7 @@
                   <div class="text-base xl:text-lg font-bold text-slate-900 leading-snug">${escapeHtml(d.name)}</div>
                   ${d.notes ? `<div class="text-sm text-slate-500 mt-1 leading-relaxed">${escapeHtml(d.notes)}</div>` : ''}
                 </td>
-                <td class="py-4 px-5">
+                <td class="py-4 px-4">
                   <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                     ${escapeHtml(d.category)}
                   </span>
@@ -1097,13 +1161,21 @@
     function renderDetailSubCard(item) {
       return `
         <div class="flex items-center justify-between gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
-          <div class="min-w-0 space-y-1">
+          <div class="min-w-0 space-y-1.5">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-mono text-sm sm:text-base font-black tracking-wide text-indigo-950 bg-indigo-100 px-3 py-0.5 rounded-lg border-2 border-indigo-300">${escapeHtml(item.code)}</span>
+              <span class="font-mono text-sm sm:text-base font-black tracking-wider text-white bg-indigo-600 px-3 py-1 rounded-xl shadow-2xs">${escapeHtml(item.code)}</span>
+              <button
+                type="button"
+                onclick="copyCodeText(event, '${escapeHtml(item.code)}')"
+                title="Salin Kode Aset ${escapeHtml(item.code)}"
+                class="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-50 transition"
+              >
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
               <span class="text-xs sm:text-sm font-semibold px-2.5 py-0.5 rounded-lg bg-slate-200/80 text-slate-700">${escapeHtml(item.category)}</span>
               ${getStatusBadgeHtml(item.status)}
             </div>
-            <p class="text-base sm:text-lg font-bold text-slate-900 pt-0.5">${escapeHtml(item.name)}</p>
+            <p class="text-base sm:text-lg font-bold text-slate-900">${escapeHtml(item.name)}</p>
             <p class="text-xs sm:text-sm text-slate-600">Lokasi: <strong>${escapeHtml(item.location)}</strong> • PIC: <strong>${escapeHtml(item.pic || '-')}</strong></p>
             ${item.notes ? `<p class="text-xs text-slate-500 italic">${escapeHtml(item.notes)}</p>` : ''}
           </div>
@@ -1123,6 +1195,7 @@
       if (!device) return;
 
       document.getElementById('detailCode').textContent = device.code;
+      document.getElementById('detailCopyBtn').onclick = (e) => copyCodeText(e, device.code);
       document.getElementById('detailCategory').textContent = device.category;
       document.getElementById('detailStatusBadge').innerHTML = getStatusBadgeHtml(device.status);
       document.getElementById('detailName').textContent = device.name;
@@ -1137,7 +1210,7 @@
         <div class="space-y-2.5">
           <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-2">
             <i data-lucide="battery-charging" class="w-4 h-4 text-indigo-600"></i>
-            <span>Status Kelistrikan & UPS</span>
+            <span>Status Kelistrikan & Kode UPS</span>
           </h3>
           <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-3">
             <div>${buildUpsBadge(device)}</div>
@@ -1251,6 +1324,14 @@
       return `${prefix}-${String(nextNum).padStart(3, '0')}`;
     }
 
+    function filterChecklist(containerId, query) {
+      const q = String(query || '').trim().toLowerCase();
+      document.querySelectorAll(`#${containerId} label`).forEach((label) => {
+        const text = label.getAttribute('data-search') || '';
+        label.classList.toggle('hidden', Boolean(q && !text.includes(q)));
+      });
+    }
+
     function renderChecklist(containerId, items, selectedIds, showCategoryTag = false) {
       const container = document.getElementById(containerId);
       if (items.length === 0) {
@@ -1263,11 +1344,12 @@
           const tag = showCategoryTag
             ? `<span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 shrink-0">${escapeHtml(item.category)}</span>`
             : '';
+          const searchMeta = escapeHtml(`${item.code} ${item.name} ${item.category} ${item.location}`.toLowerCase());
           return `
-            <label class="min-h-[46px] flex items-center justify-between gap-2 text-sm text-slate-800 bg-white px-3 py-2 rounded-xl border border-slate-200 cursor-pointer hover:border-indigo-400">
+            <label data-search="${searchMeta}" class="min-h-[46px] flex items-center justify-between gap-2 text-sm text-slate-800 bg-white px-3 py-2 rounded-xl border border-slate-200 cursor-pointer hover:border-indigo-400">
               <span class="flex items-center gap-2.5 min-w-0">
                 <input type="checkbox" value="${item.id}" ${checked} class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 shrink-0" />
-                <span class="font-mono text-xs sm:text-sm font-black text-indigo-900 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md shrink-0">${escapeHtml(item.code)}</span>
+                <span class="font-mono text-xs sm:text-sm font-black text-indigo-950 bg-indigo-100 border border-indigo-300 px-2 py-0.5 rounded-md shrink-0">${escapeHtml(item.code)}</span>
                 <span class="truncate font-medium">${escapeHtml(item.name)}</span>
               </span>
               ${tag}
@@ -1311,7 +1393,7 @@
       const upsList = devices.filter((d) => d.category === 'UPS');
       const select = document.getElementById('fieldUpsId');
       select.innerHTML =
-        `<option value="">-- Tanpa Referensi Unit UPS --</option>` +
+        `<option value="">-- Tanpa Referensi Kode UPS --</option>` +
         upsList
           .map(
             (u) =>
@@ -1364,6 +1446,8 @@
       if (cat === 'Komputer') {
         const monitors = devices.filter((d) => d.category === 'Monitor');
         const printers = devices.filter((d) => d.category === 'Printer');
+        document.getElementById('filterMonitorInput').value = '';
+        document.getElementById('filterPrinterInput').value = '';
         renderChecklist('monitorChecklist', monitors, editingDevice?.connected_monitors || []);
         renderChecklist('printerChecklist', printers, editingDevice?.connected_printers || []);
       }
@@ -1374,6 +1458,7 @@
           .filter((d) => d.id !== editingDevice?.id && allowedInPanel.includes(d.category))
           .sort((a, b) => a.category.localeCompare(b.category) || a.code.localeCompare(b.code, undefined, { numeric: true }));
 
+        document.getElementById('filterPanelInput').value = '';
         renderChecklist('panelDevicesChecklist', panelCandidates, editingDevice?.panel_devices || [], true);
         tempManualItems = [...(editingDevice?.panel_manual_items || [])];
         renderManualItemsTags();
