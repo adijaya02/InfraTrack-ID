@@ -9,7 +9,6 @@
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     body { font-family: 'Inter', sans-serif; }
-    /* Sembunyikan scrollbar horizontal pada tab kategori HP */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
@@ -187,7 +186,7 @@
     </section>
   </main>
 
-  <!-- Modal Form Tambah / Edit Perangkat (Full-screen di HP, Lebar di Komputer) -->
+  <!-- Modal Form Tambah / Edit Perangkat -->
   <div id="deviceModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-6 overflow-y-auto">
     <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden max-h-[95vh] sm:max-h-[90vh] flex flex-col">
       <div class="px-5 sm:px-7 py-4 sm:py-5 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0">
@@ -640,7 +639,6 @@
 
           return `
             <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5">
-              <!-- Baris Atas: Kode, Kategori & Status -->
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="flex items-center gap-2">
                   <span class="font-mono text-sm font-extrabold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200">
@@ -655,13 +653,11 @@
                 </span>
               </div>
 
-              <!-- Nama Perangkat -->
               <div>
                 <h3 class="text-lg font-extrabold text-slate-900 leading-snug">${escapeHtml(d.name)}</h3>
                 ${d.notes ? `<p class="text-sm text-slate-600 mt-1 leading-relaxed">${escapeHtml(d.notes)}</p>` : ''}
               </div>
 
-              <!-- Lokasi & PIC -->
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200/80 text-sm">
                 <div class="flex items-center gap-2 text-slate-700">
                   <i data-lucide="map-pin" class="w-4 h-4 text-slate-400 shrink-0"></i>
@@ -673,7 +669,6 @@
                 </div>
               </div>
 
-              <!-- Status UPS (Khusus Komputer & Panel) -->
               ${
                 showUpsBlock
                   ? `<div class="pt-1">
@@ -683,13 +678,11 @@
                   : ''
               }
 
-              <!-- Koneksi & Isi Perangkat -->
               <div class="pt-1">
                 <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Koneksi & Isi Perangkat</p>
                 ${buildRelationBadges(d)}
               </div>
 
-              <!-- Tombol Aksi Besar Ramah Jempol -->
               <div class="pt-3 border-t border-slate-200 grid grid-cols-2 gap-3">
                 <button onclick="openModal('${d.id}')" class="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition">
                   <i data-lucide="pencil" class="w-4 h-4"></i>
@@ -865,7 +858,7 @@
       const isEdit = Boolean(editingDevice);
 
       if (!isEdit) {
-        document.getElementById('fieldCode').value = generateNextCode(cat);
+        document.getElementById('fieldCode').placeholder = `Contoh: ${generateNextCode(cat)}`;
       }
 
       const secKom = document.getElementById('sectionKomputer');
@@ -943,6 +936,7 @@
       } else {
         document.getElementById('modalTitle').textContent = 'Tambah Perangkat Baru';
         document.getElementById('fieldId').value = '';
+        document.getElementById('fieldCode').value = '';
         document.getElementById('fieldCategory').value = 'Komputer';
         document.getElementById('fieldStatus').value = 'Normal';
         onCategoryChange(null);
