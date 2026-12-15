@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Inventaris Perangkat IT & Kelistrikan</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Navbar / Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-brand-600 text-white p-2 rounded-xl shadow-sm">
+                    <i data-lucide="server-cog" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">InfraTrack ID</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Sistem Inventaris Perangkat IT & Kelistrikan</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons Header -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Dropdown Menu Data (Export/Import/Clear) -->
+                <div class="relative" id="dataMenuContainer">
+                    <button onclick="toggleDataMenu()" class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500 transition-colors">
+                        <i data-lucide="database" class="w-4 h-4 text-slate-500"></i>
+                        <span class="hidden md:inline">Kelola Data</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+                    </button>
+                    
+                    <div id="dataMenuDropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-40">
+                        <div class="px-3 py-1.5 text-xs font-semibold text-slate-400 uppercase tracking-wider">Ekspor Data</div>
+                        <button onclick="exportCSV()" class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+                            Export ke CSV (Excel)
+                        </button>
+                        <button onclick="exportJSON()" class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+                            <i data-lucide="file-json" class="w-4 h-4 text-blue-600"></i>
+                            Backup JSON
+                        </button>
+                        <div class="border-t border-slate-100 my-1"></div>
+                        <div class="px-3 py-1.5 text-xs font-semibold text-slate-400 uppercase tracking-wider">Impor & Reset</div>
+                        <label class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
+                            <i data-lucide="upload" class="w-4 h-4 text-amber-600"></i>
+                            Restore dari JSON
+                            <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importJSON(event)">
+                        </label>
+                        <button onclick="confirmResetSeed()" class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4 text-indigo-600"></i>
+                            Muat Ulang Data Contoh
+                        </button>
+                        <button onclick="confirmClearAll()" class="w-full text-left px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 flex items-center gap-2.5">
+                            <i data-lucide="trash-2" class="w-4 h-4 text-rose-600"></i>
+                            Reset / Kosongkan Data
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Add New Asset Button -->
+                <button onclick="openAssetModal()" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-xl hover:bg-brand-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 transition-all">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Tambah Perangkat</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- Toast Notification Container -->
+        <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+        <!-- Section 1: Summary Cards (Clickable Quick Filters) -->
+        <section aria-label="Ringkasan Status Aset">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- 1) Total Semua Perangkat -->
+                <button onclick="applyQuickStatFilter('ALL')" class="text-left bg-white hover:border-brand-300 p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between transition-all group">
+                    <div>
+                        <p class="text-sm font-medium text-slate-500 group-hover:text-brand-600 transition-colors">Total Semua Perangkat</p>
+                        <p id="statTotal" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+                        <p class="text-xs text-slate-400 mt-1">Klik untuk tampilkan semua</p>
+                    </div>
+                    <div class="p-3 bg-brand-50 text-brand-600 rounded-xl">
+                        <i data-lucide="layers" class="w-6 h-6"></i>
+                    </div>
+                </button>
+
+                <!-- 2) Komputer Belum Isi UPS -->
+                <button onclick="applyQuickStatFilter('KOM_NO_UPS')" class="text-left bg-amber-50/40 hover:bg-amber-50/80 hover:border-amber-300 p-5 rounded-2xl border border-amber-200/80 shadow-sm flex items-center justify-between transition-all group">
+                    <div>
+                        <p class="text-sm font-medium text-amber-800">Komputer Belum Isi UPS</p>
+                        <p id="statKomNoUps" class="text-2xl sm:text-3xl font-bold text-amber-600 mt-1">0</p>
+                        <p class="text-xs text-amber-700/80 mt-1">Klik untuk filter komputer</p>
+                    </div>
+                    <div class="p-3 bg-amber-100 text-amber-600 rounded-xl">
+                        <i data-lucide="battery-warning" class="w-6 h-6"></i>
+                    </div>
+                </button>
+
+                <!-- 3) Masalah UPS -->
+                <button onclick="applyQuickStatFilter('UPS_ISSUE')" class="text-left bg-rose-50/40 hover:bg-rose-50/80 hover:border-rose-300 p-5 rounded-2xl border border-rose-200/80 shadow-sm flex items-center justify-between transition-all group">
+                    <div>
+                        <p class="text-sm font-medium text-rose-800">Masalah UPS (Rusak)</p>
+                        <p id="statUpsIssue" class="text-2xl sm:text-3xl font-bold text-rose-600 mt-1">0</p>
+                        <p class="text-xs text-rose-700/80 mt-1">Unit / Komputer / Panel</p>
+                    </div>
+                    <div class="p-3 bg-rose-100 text-rose-600 rounded-xl">
+                        <i data-lucide="zap-off" class="w-6 h-6"></i>
+                    </div>
+                </button>
+
+                <!-- 4) Perangkat Rusak -->
+                <button onclick="applyQuickStatFilter('DEVICE_RUSAK')" class="text-left bg-rose-50/40 hover:bg-rose-50/80 hover:border-rose-300 p-5 rounded-2xl border border-rose-200/80 shadow-sm flex items-center justify-between transition-all group">
+                    <div>
+                        <p class="text-sm font-medium text-rose-800">Perangkat Rusak</p>
+                        <p id="statDeviceRusak" class="text-2xl sm:text-3xl font-bold text-rose-600 mt-1">0</p>
+                        <p class="text-xs text-rose-700/80 mt-1">Semua kategori berstatus Rusak</p>
+                    </div>
+                    <div class="p-3 bg-rose-100 text-rose-600 rounded-xl">
+                        <i data-lucide="alert-octagon" class="w-6 h-6"></i>
+                    </div>
+                </button>
+            </div>
+        </section>
+
+        <!-- Section 2: Category Breakdown Pills (6 Kategori) -->
+        <section aria-label="Ringkasan Kategori Perangkat" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <button onclick="setCategoryFilter('Komputer')" class="cat-card bg-white hover:border-indigo-300 p-3.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3 transition-all text-left">
+                <div class="p-2.5 bg-indigo-50 text-indigo-600 rounded-lg shrink-0">
+                    <i data-lucide="pc-case" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-xs font-medium text-slate-500 truncate">Komputer</p>
+                    <p id="catCountKomputer" class="text-lg font-bold text-slate-900">0</p>
+                </div>
+            </button>
+
+            <button onclick="setCategoryFilter('Monitor')" class="cat-card bg-white hover:border-sky-300 p-3.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3 transition-all text-left">
+                <div class="p-2.5 bg-sky-50 text-sky-600 rounded-lg shrink-0">
+                    <i data-lucide="monitor" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-xs font-medium text-slate-500 truncate">Monitor</p>
+                    <p id="catCountMonitor" class="text-lg font-bold text-slate-900">0</p>
+                </div>
+            </button>
+
+            <button onclick="setCategoryFilter('Printer')" class="cat-card bg-white hover:border-purple-300 p-3.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3 transition-all text-left">
+                <div class="p-2.5 bg-purple-50 text-purple-600 rounded-lg shrink-0">
+                    <i data-lucide="printer" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-xs font-medium text-slate-500 truncate">Printer</p>
+                    <p id="catCountPrinter" class="text-lg font-bold text-slate-900">0</p>
+                </div>
+            </button>
+
+            <button onclick="setCategoryFilter('UPS')" class="cat-card bg-white hover:border-amber-300 p-3.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3 transition-all text-left">
+                <div class="p-2.5 bg-amber-50 text-amber-600 rounded-lg shrink-0">
+                    <i data-lucide="battery-charging" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-xs font-medium text-slate-500 truncate">UPS</p>
+                    <p id="catCountUPS" class="text-lg font-bold text-slate-900">0</p>
+                </div>
+            </button>
+
+            <button onclick="setCategoryFilter('Panel')" class="cat-card bg-white hover:border-orange-300 p-3.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3 transition-all text-left">
+                <div class="p-2.5 bg-orange-50 text-orange-600 rounded-lg shrink-0">
+                    <i data-lucide="zap" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-xs font-medium text-slate-500 truncate">Panel</p>
+                    <p id="catCountPanel" class="text-lg font-bold text-slate-900">0</p>
+                </div>
+            </button>
+
+            <button onclick="setCategoryFilter('Switch')" class="cat-card bg-white hover:border-teal-300 p-3.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3 transition-all text-left">
+                <div class="p-2.5 bg-teal-50 text-teal-600 rounded-lg shrink-0">
+                    <i data-lucide="network" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-xs font-medium text-slate-500 truncate">Switch</p>
+                    <p id="catCountSwitch" class="text-lg font-bold text-slate-900">0</p>
+                </div>
+            </button>
+        </section>
+
+        <!-- Section 3: Filter, Search & Data Table -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            
+            <!-- Filter & Search Controls -->
+            <div class="p-4 sm:p-5 border-b border-slate-200 space-y-4">
+                <!-- Category Tabs -->
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar" id="categoryTabs">
+                    <button data-cat="Semua" onclick="setCategoryFilter('Semua')" class="tab-btn active px-3.5 py-1.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap bg-slate-900 text-white">
+                        Semua
+                    </button>
+                    <button data-cat="Komputer" onclick="setCategoryFilter('Komputer')" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors whitespace-nowrap">
+                        Komputer
+                    </button>
+                    <button data-cat="Monitor" onclick="setCategoryFilter('Monitor')" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors whitespace-nowrap">
+                        Monitor
+                    </button>
+                    <button data-cat="Printer" onclick="setCategoryFilter('Printer')" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors whitespace-nowrap">
+                        Printer
+                    </button>
+                    <button data-cat="UPS" onclick="setCategoryFilter('UPS')" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors whitespace-nowrap">
+                        UPS
+                    </button>
+                    <button data-cat="Panel" onclick="setCategoryFilter('Panel')" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors whitespace-nowrap">
+                        Panel
+                    </button>
+                    <button data-cat="Switch" onclick="setCategoryFilter('Switch')" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors whitespace-nowrap">
+                        Switch
+                    </button>
+                </div>
+
+                <!-- Search Input & Status Dropdown -->
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="searchInput" oninput="renderTable()" placeholder="Cari kode, nama perangkat, lokasi, monitor/printer terhubung, atau isi panel..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all">
+                    </div>
+
+                    <div class="flex items-center gap-2 sm:w-64">
+                        <div class="relative w-full">
+                            <i data-lucide="filter" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <select id="statusFilter" onchange="renderTable()" class="w-full pl-10 pr-8 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 appearance-none cursor-pointer">
+                                <option value="Semua">Semua Status</option>
+                                <option value="Belum Ada/Isi UPS">Belum Ada/Isi UPS</option>
+                                <option value="UPS Rusak">UPS Rusak</option>
+                                <option value="Perangkat Normal">Perangkat Normal</option>
+                                <option value="Perangkat Rusak">Perangkat Rusak</option>
+                                <option value="Perangkat Cadangan">Perangkat Cadangan</option>
+                            </select>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Responsive Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                            <th class="py-3.5 px-4">Kode & Kategori</th>
+                            <th class="py-3.5 px-4">Nama / Label Perangkat</th>
+                            <th class="py-3.5 px-4">Koneksi / Isi Panel / Relasi</th>
+                            <th class="py-3.5 px-4">Status UPS</th>
+                            <th class="py-3.5 px-4">Lokasi & Status Unit</th>
+                            <th class="py-3.5 px-4 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventoryTableBody" class="divide-y divide-slate-200 text-sm">
+                        <!-- Rows rendered dynamically by JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden py-12 px-4 text-center">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 mb-3">
+                    <i data-lucide="inbox" class="w-7 h-7"></i>
+                </div>
+                <h3 class="text-base font-semibold text-slate-900">Tidak ada perangkat ditemukan</h3>
+                <p class="text-sm text-slate-500 max-w-md mx-auto mt-1">Belum ada data inventaris yang sesuai dengan filter pencarian Anda, atau database saat ini masih kosong.</p>
+                <div class="mt-4 flex justify-center gap-3">
+                    <button onclick="resetFilters()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50">
+                        Reset Filter
+                    </button>
+                    <button onclick="openAssetModal()" class="px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-xl hover:bg-brand-700">
+                        + Tambah Perangkat
+                    </button>
+                </div>
+            </div>
+
+            <!-- Table Footer Info -->
+            <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+                <span id="tableCountInfo">Menampilkan 0 dari 0 perangkat</span>
+                <span>Data tersimpan otomatis di localStorage browser</span>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: TAMBAH / EDIT PERANGKAT                                        -->
+    <!-- ===================================================================== -->
+    <div id="assetModal" class="hidden fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-end sm:items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <!-- Backdrop -->
+            <div onclick="closeAssetModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"></div>
+
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+            <!-- Modal Panel -->
+            <div class="relative inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl w-full border border-slate-200">
+                <form id="assetForm" onsubmit="saveAsset(event)">
+                    <input type="hidden" id="assetId">
+
+                    <!-- Modal Header -->
+                    <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="p-2 bg-brand-100 text-brand-700 rounded-lg">
+                                <i data-lucide="network" class="w-5 h-5"></i>
+                            </div>
+                            <h3 id="modalTitle" class="text-lg font-bold text-slate-900">Tambah Perangkat Baru</h3>
+                        </div>
+                        <button type="button" onclick="closeAssetModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/60 transition-colors">
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Modal Body -->
+                    <div class="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+                        
+                        <!-- Row 1: Kategori & Kode Aset -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="fieldCategory" class="block text-sm font-medium text-slate-700 mb-1">Kategori Perangkat <span class="text-rose-500">*</span></label>
+                                <select id="fieldCategory" required onchange="handleCategoryChange()" class="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                    <option value="Komputer">Komputer</option>
+                                    <option value="Monitor">Monitor</option>
+                                    <option value="Printer">Printer</option>
+                                    <option value="UPS">UPS</option>
+                                    <option value="Panel">Panel</option>
+                                    <option value="Switch">Switch</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="fieldCode" class="block text-sm font-medium text-slate-700 mb-1">
+                                    Kode Aset <span class="text-rose-500">*</span>
+                                    <span class="text-xs font-normal text-slate-400 ml-1">(Otomatis / Edit)</span>
+                                </label>
+                                <input type="text" id="fieldCode" required placeholder="Contoh: KOM-001" class="w-full px-3.5 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            </div>
+                        </div>
+
+                        <!-- Row 2: Nama / Label Perangkat & Status Perangkat -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="fieldName" class="block text-sm font-medium text-slate-700 mb-1">Nama / Label Perangkat <span class="text-rose-500">*</span></label>
+                                <input type="text" id="fieldName" required placeholder="Contoh: PC Kasir 1 / Panel Lantai 1" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            </div>
+
+                            <div>
+                                <label for="fieldStatus" class="block text-sm font-medium text-slate-700 mb-1">Status Perangkat <span class="text-rose-500">*</span></label>
+                                <select id="fieldStatus" required class="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                    <option value="Normal">Normal</option>
+                                    <option value="Rusak">Rusak</option>
+                                    <option value="Cadangan">Cadangan</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Row 3: Lokasi / Ruangan / PIC -->
+                        <div>
+                            <label for="fieldLocation" class="block text-sm font-medium text-slate-700 mb-1">Lokasi / Ruangan / PIC <span class="text-rose-500">*</span></label>
+                            <input type="text" id="fieldLocation" required placeholder="Contoh: Ruang Admin - Meja Rina" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+
+                        <!-- =============================================================== -->
+                        <!-- SECTION KHUSUS KATEGORI = KOMPUTER                              -->
+                        <!-- =============================================================== -->
+                        <div id="komputerSpecificSection" class="hidden bg-indigo-50/50 p-4 rounded-xl border border-indigo-200/80 space-y-4">
+                            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-700">
+                                <i data-lucide="cable" class="w-4 h-4"></i>
+                                Koneksi Perangkat & Status UPS Komputer
+                            </div>
+
+                            <!-- Terhubung ke Monitor -->
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label class="block text-sm font-medium text-slate-700">Terhubung ke Monitor</label>
+                                    <button type="button" onclick="clearCheckboxSelection('komMonitorCheck')" class="text-xs text-slate-500 hover:text-indigo-600 underline">Set Belum Terhubung Monitor</button>
+                                </div>
+                                <div id="komMonitorList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto p-2.5 bg-white rounded-xl border border-slate-200">
+                                    <!-- Checkboxes populated by JS -->
+                                </div>
+                            </div>
+
+                            <!-- Terhubung ke Printer -->
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label class="block text-sm font-medium text-slate-700">Terhubung ke Printer</label>
+                                    <button type="button" onclick="clearCheckboxSelection('komPrinterCheck')" class="text-xs text-slate-500 hover:text-indigo-600 underline">Set Belum Terhubung Printer</button>
+                                </div>
+                                <div id="komPrinterList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto p-2.5 bg-white rounded-xl border border-slate-200">
+                                    <!-- Checkboxes populated by JS -->
+                                </div>
+                            </div>
+
+                            <!-- Status UPS pada Komputer & Pilih Unit UPS -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 border-t border-indigo-100">
+                                <div>
+                                    <label for="fieldKomUpsStatus" class="block text-sm font-medium text-slate-700 mb-1">Status UPS pada Komputer <span class="text-rose-500">*</span></label>
+                                    <select id="fieldKomUpsStatus" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                        <option value="Belum Isi UPS">Belum Isi UPS</option>
+                                        <option value="Sudah Isi UPS (Normal)">Sudah Isi UPS (Normal)</option>
+                                        <option value="UPS Rusak">UPS Rusak</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label for="fieldKomUpsUnit" class="block text-sm font-medium text-slate-700 mb-1">Pilih Unit UPS (Opsional)</label>
+                                    <select id="fieldKomUpsUnit" onchange="handleUpsUnitDropdownChange('kom')" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                        <option value="">-- Tidak Pilih / Tanpa Unit UPS --</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- =============================================================== -->
+                        <!-- SECTION KHUSUS KATEGORI = PANEL                                 -->
+                        <!-- =============================================================== -->
+                        <div id="panelSpecificSection" class="hidden bg-orange-50/50 p-4 rounded-xl border border-orange-200/80 space-y-4">
+                            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-orange-700">
+                                <i data-lucide="box" class="w-4 h-4"></i>
+                                Isi Perangkat & Status UPS di Dalam Panel
+                            </div>
+
+                            <!-- Checklist perangkat inventaris di dalam panel -->
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1.5">Pilih Perangkat Inventaris di Dalam Panel</label>
+                                <div id="panelDevicesList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto p-2.5 bg-white rounded-xl border border-slate-200">
+                                    <!-- Checkboxes populated by JS -->
+                                </div>
+                            </div>
+
+                            <!-- Tambah item manual / komponen panel lainnya (Chips/Tags) -->
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Item Manual / Komponen Panel Lainnya</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="panelManualItemInput" onkeydown="handleManualItemKeydown(event)" placeholder="Contoh: MCB 16A, Router ISP, Patch Panel, NVR CCTV..." class="flex-1 px-3 py-1.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                    <button type="button" onclick="addPanelManualItem()" class="px-3.5 py-1.5 text-sm font-medium text-orange-700 bg-orange-100 hover:bg-orange-200 rounded-xl transition-colors shrink-0">
+                                        + Tambah
+                                    </button>
+                                </div>
+                                <div id="panelManualTagsContainer" class="flex flex-wrap gap-1.5 mt-2">
+                                    <!-- Chips rendered by JS -->
+                                </div>
+                            </div>
+
+                            <!-- Status UPS pada Panel & Pilih Unit UPS -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-orange-100">
+                                <div>
+                                    <label for="fieldPanelUpsStatus" class="block text-sm font-medium text-slate-700 mb-1">Status UPS pada Panel <span class="text-rose-500">*</span></label>
+                                    <select id="fieldPanelUpsStatus" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                        <option value="Belum Ada UPS">Belum Ada UPS</option>
+                                        <option value="Sudah Ada UPS (Normal)">Sudah Ada UPS (Normal)</option>
+                                        <option value="UPS Rusak">UPS Rusak</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label for="fieldPanelUpsUnit" class="block text-sm font-medium text-slate-700 mb-1">Pilih Unit UPS di Panel (Opsional)</label>
+                                    <select id="fieldPanelUpsUnit" onchange="handleUpsUnitDropdownChange('panel')" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                        <option value="">-- Tidak Pilih / Tanpa Unit UPS --</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Row 5: Catatan -->
+                        <div>
+                            <label for="fieldNotes" class="block text-sm font-medium text-slate-700 mb-1">Catatan (Opsional)</label>
+                            <textarea id="fieldNotes" rows="2" placeholder="Keterangan tambahan mengenai koneksi, kondisi kabel, atau riwayat perangkat..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                        </div>
+
+                    </div>
+
+                    <!-- Modal Footer -->
+                    <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-3">
+                        <button type="button" onclick="closeAssetModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition-colors">
+                            Batal
+                        </button>
+                        <button type="submit" class="px-5 py-2 text-sm font-medium text-white bg-brand-600 rounded-xl hover:bg-brand-700 shadow-sm transition-colors">
+                            Simpan Perangkat
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: LIHAT DETAIL PERANGKAT & RELASI                                -->
+    <!-- ===================================================================== -->
+    <div id="detailModal" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="flex items-end sm:items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <div onclick="closeDetailModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+            <div class="relative inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg w-full border border-slate-200">
+                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <span id="detailBadgeCat" class="px-2.5 py-1 rounded-lg text-xs font-semibold">Kategori</span>
+                        <h3 id="detailCode" class="text-base font-mono font-bold text-slate-900">KOM-001</h3>
+                    </div>
+                    <button type="button" onclick="closeDetailModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/60">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div class="p-6 space-y-4">
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <h4 id="detailName" class="text-xl font-bold text-slate-900">Nama Perangkat</h4>
+                            <span id="detailBadgeStatus" class="px-2.5 py-1 rounded-full text-xs font-semibold shrink-0">Status</span>
+                        </div>
+                        <p class="text-sm text-slate-600 mt-1 flex items-center gap-1.5">
+                            <i data-lucide="map-pin" class="w-4 h-4 text-slate-400"></i>
+                            <span id="detailLocation">-</span>
+                        </p>
+                    </div>
+
+                    <!-- Relasi & Status UPS Box -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3" id="detailRelationBox">
+                        <!-- Filled dynamically by JS -->
+                    </div>
+
+                    <div class="pt-1">
+                        <p class="text-xs font-medium text-slate-400">Catatan</p>
+                        <p id="detailNotes" class="text-sm text-slate-700 mt-1 bg-slate-50 p-3 rounded-xl border border-slate-100 italic">Tidak ada catatan.</p>
+                    </div>
+                </div>
+
+                <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
+                    <button type="button" id="detailEditBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-brand-700 bg-brand-50 hover:bg-brand-100 rounded-xl transition-colors">
+                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                        Edit Data
+                    </button>
+                    <button type="button" onclick="closeDetailModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: KONFIRMASI HAPUS / RESET DATA                                  -->
+    <!-- ===================================================================== -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="flex items-end sm:items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <div onclick="closeConfirmModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+            <div class="relative inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md w-full border border-slate-200 p-6">
+                <div class="flex items-start gap-4">
+                    <div class="p-3 bg-rose-100 text-rose-600 rounded-xl shrink-0">
+                        <i data-lucide="alert-octagon" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h3 id="confirmTitle" class="text-lg font-bold text-slate-900">Konfirmasi</h3>
+                        <p id="confirmMessage" class="text-sm text-slate-600 mt-1">Apakah Anda yakin ingin melanjutkan?</p>
+                    </div>
+                </div>
+                <div class="mt-6 flex justify-end gap-3">
+                    <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50">
+                        Batal
+                    </button>
+                    <button type="button" id="confirmActionBtn" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 rounded-xl hover:bg-rose-700 shadow-sm">
+                        Ya, Lanjutkan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT LOGIC                                                      -->
+    <!-- ===================================================================== -->
+    <script>
+        // Konstanta Kunci LocalStorage
+        const STORAGE_KEY = 'infratrack_relation_inventory_v2';
+
+        // State Global Aplikasi
+        let assets = [];
+        let currentCategoryFilter = 'Semua';
+        let currentPanelManualItems = [];
+        let pendingConfirmCallback = null;
+
+        // Konfigurasi 6 Kategori Perangkat
+        const CATEGORY_CONFIG = {
+            'Komputer': {
+                prefix: 'KOM',
+                badgeClass: 'bg-indigo-50 text-indigo-700 border border-indigo-200/80',
+                icon: 'pc-case'
+            },
+            'Monitor': {
+                prefix: 'MON',
+                badgeClass: 'bg-sky-50 text-sky-700 border border-sky-200/80',
+                icon: 'monitor'
+            },
+            'Printer': {
+                prefix: 'PRN',
+                badgeClass: 'bg-purple-50 text-purple-700 border border-purple-200/80',
+                icon: 'printer'
+            },
+            'UPS': {
+                prefix: 'UPS',
+                badgeClass: 'bg-amber-50 text-amber-700 border border-amber-200/80',
+                icon: 'battery-charging'
+            },
+            'Panel': {
+                prefix: 'PNL',
+                badgeClass: 'bg-orange-50 text-orange-700 border border-orange-200/80',
+                icon: 'zap'
+            },
+            'Switch': {
+                prefix: 'SWT',
+                badgeClass: 'bg-teal-50 text-teal-700 border border-teal-200/80',
+                icon: 'network'
+            }
+        };
+
+        // Konfigurasi Badge Status Perangkat
+        const STATUS_BADGES = {
+            'Normal': 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+            'Rusak': 'bg-rose-50 text-rose-700 border border-rose-200',
+            'Cadangan': 'bg-blue-50 text-blue-700 border border-blue-200'
+        };
+
+        // Data Contoh Awal (Pre-loaded: 3 Komputer, 3 Monitor, 2 Printer, 3 UPS, 2 Switch, 2 Panel)
+        const INITIAL_SEED_DATA = [
+            // 3 Monitor
+            {
+                id: 'mon-1',
+                code: 'MON-001',
+                category: 'Monitor',
+                name: 'Monitor Kasir 1 (Dell 24")',
+                location: 'Area Kasir Depan - Meja 1',
+                status: 'Normal',
+                notes: 'Tampilan jernih, kabel HDMI terpasang rapi.'
+            },
+            {
+                id: 'mon-2',
+                code: 'MON-002',
+                category: 'Monitor',
+                name: 'Monitor Admin (LG 22")',
+                location: 'Ruang Admin - Meja Rina',
+                status: 'Normal',
+                notes: ''
+            },
+            {
+                id: 'mon-3',
+                code: 'MON-003',
+                category: 'Monitor',
+                name: 'Monitor Gudang (Samsung 24")',
+                location: 'Ruang Logistik & Gudang',
+                status: 'Normal',
+                notes: ''
+            },
+            // 2 Printer
+            {
+                id: 'prn-1',
+                code: 'PRN-001',
+                category: 'Printer',
+                name: 'Printer Kasir Thermal Epson',
+                location: 'Area Kasir Depan - Meja 1',
+                status: 'Normal',
+                notes: 'Printer struk kasir utama.'
+            },
+            {
+                id: 'prn-2',
+                code: 'PRN-002',
+                category: 'Printer',
+                name: 'Printer LaserJet Dokumen HP',
+                location: 'Ruang Logistik & Gudang',
+                status: 'Normal',
+                notes: 'Digunakan untuk cetak surat jalan.'
+            },
+            // 3 UPS (2 Normal, 1 Rusak)
+            {
+                id: 'ups-1',
+                code: 'UPS-001',
+                category: 'UPS',
+                name: 'UPS APC Kasir 1',
+                location: 'Area Kasir Depan - Meja 1',
+                status: 'Normal',
+                notes: 'Baterai baru diganti bulan lalu.'
+            },
+            {
+                id: 'ups-2',
+                code: 'UPS-002',
+                category: 'UPS',
+                name: 'UPS Rack Server Utama',
+                location: 'Ruang Server Lt. 2',
+                status: 'Normal',
+                notes: 'Menopang switch utama & router di Panel Ruang Server.'
+            },
+            {
+                id: 'ups-3',
+                code: 'UPS-003',
+                category: 'UPS',
+                name: 'UPS Prolink Gudang',
+                location: 'Ruang Logistik & Gudang',
+                status: 'Rusak',
+                notes: 'Baterai drop / tidak mau menyimpan daya saat listrik padam.'
+            },
+            // 2 Switch
+            {
+                id: 'swt-1',
+                code: 'SWT-001',
+                category: 'Switch',
+                name: 'Switch Utama Cisco 24-Port',
+                location: 'Ruang Server Lt. 2',
+                status: 'Normal',
+                notes: 'Core switch jaringan kantor.'
+            },
+            {
+                id: 'swt-2',
+                code: 'SWT-002',
+                category: 'Switch',
+                name: 'Switch Gudang TP-Link 16-Port',
+                location: 'Ruang Logistik & Gudang',
+                status: 'Normal',
+                notes: 'Distribusi LAN area gudang & CCTV.'
+            },
+            // 3 Komputer
+            {
+                id: 'kom-1',
+                code: 'KOM-001',
+                category: 'Komputer',
+                name: 'PC Kasir 1',
+                location: 'Area Kasir Depan - Meja 1 (PIC: Dini)',
+                status: 'Normal',
+                monitorIds: ['mon-1'],
+                printerIds: ['prn-1'],
+                upsStatus: 'Sudah Isi UPS (Normal)',
+                upsId: 'ups-1',
+                notes: 'Sudah terpasang UPS APC dan terhubung ke monitor serta printer struk.'
+            },
+            {
+                id: 'kom-2',
+                code: 'KOM-002',
+                category: 'Komputer',
+                name: 'PC Admin Rina',
+                location: 'Ruang Admin - Meja Rina',
+                status: 'Normal',
+                monitorIds: ['mon-2'],
+                printerIds: [],
+                upsStatus: 'Belum Isi UPS',
+                upsId: '',
+                notes: 'Belum memakai UPS, listrik langsung ke stopkontak dinding.'
+            },
+            {
+                id: 'kom-3',
+                code: 'KOM-003',
+                category: 'Komputer',
+                name: 'PC Admin Gudang',
+                location: 'Ruang Logistik & Gudang (PIC: Budi)',
+                status: 'Normal',
+                monitorIds: ['mon-3'],
+                printerIds: ['prn-2'],
+                upsStatus: 'UPS Rusak',
+                upsId: 'ups-3',
+                notes: 'Unit UPS-003 rusak, menunggu penggantian baterai.'
+            },
+            // 2 Panel
+            {
+                id: 'pnl-1',
+                code: 'PNL-001',
+                category: 'Panel',
+                name: 'Panel Ruang Server',
+                location: 'Ruang Server Lt. 2 (PIC: Tim IT)',
+                status: 'Normal',
+                panelDeviceIds: ['swt-1', 'ups-2'],
+                panelManualItems: ['Router ISP Utama', 'Patch Panel 24 Port', 'MCB 32A'],
+                upsStatus: 'Sudah Ada UPS (Normal)',
+                upsId: 'ups-2',
+                notes: 'Panel utama jaringan dan kelistrikan server.'
+            },
+            {
+                id: 'pnl-2',
+                code: 'PNL-002',
+                category: 'Panel',
+                name: 'Panel Gudang',
+                location: 'Ruang Logistik & Gudang (PIC: Teknisi)',
+                status: 'Normal',
+                panelDeviceIds: ['swt-2', 'ups-3'],
+                panelManualItems: ['NVR CCTV 16 Channel', 'MCB 16A'],
+                upsStatus: 'UPS Rusak',
+                upsId: 'ups-3',
+                notes: 'Perlu segera ganti unit UPS-003 agar NVR CCTV aman.'
+            }
+        ];
+
+        // =========================================================================
+        // INISIALISASI & PENYIMPANAN DATA
+        // =========================================================================
+        function initApp() {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+            if (savedData) {
+                try {
+                    assets = JSON.parse(savedData);
+                } catch (e) {
+                    console.error('Gagal mem-parsing data localStorage:', e);
+                    assets = JSON.parse(JSON.stringify(INITIAL_SEED_DATA));
+                    saveToStorage();
+                }
+            } else {
+                assets = JSON.parse(JSON.stringify(INITIAL_SEED_DATA));
+                saveToStorage();
+            }
+
+            // Tutup dropdown menu jika klik di luar area
+            document.addEventListener('click', (e) => {
+                const container = document.getElementById('dataMenuContainer');
+                const dropdown = document.getElementById('dataMenuDropdown');
+                if (container && !container.contains(e.target)) {
+                    dropdown.classList.add('hidden');
+                }
+            });
+
+            refreshUI();
+        }
+
+        function saveToStorage() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(assets));
+        }
+
+        function refreshUI() {
+            updateDashboardStats();
+            renderTable();
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // HELPER SINKRONISASI STATUS UPS OTOMATIS
+        // =========================================================================
+        /**
+         * Menghitung status efektif UPS pada Komputer atau Panel:
+         * Jika Komputer/Panel memilih unit UPS dari inventaris dan unit UPS tersebut
+         * berstatus "Rusak", maka otomatis dianggap "UPS Rusak" meskipun field tersimpan sebelumnya Normal.
+         */
+        function getEffectiveUpsInfo(asset) {
+            if (asset.category !== 'Komputer' && asset.category !== 'Panel') {
+                return null;
+            }
+
+            const linkedUps = asset.upsId ? assets.find(u => u.id === asset.upsId) : null;
+            let effectiveStatus = asset.upsStatus || (asset.category === 'Komputer' ? 'Belum Isi UPS' : 'Belum Ada UPS');
+            let autoSyncWarning = false;
+
+            if (linkedUps && linkedUps.status === 'Rusak') {
+                effectiveStatus = 'UPS Rusak';
+                autoSyncWarning = true;
+            }
+
+            return {
+                status: effectiveStatus,
+                unit: linkedUps,
+                autoSyncWarning
+            };
+        }
+
+        // =========================================================================
+        // UPDATE STATISTIK DASHBOARD
+        // =========================================================================
+        function updateDashboardStats() {
+            const total = assets.length;
+
+            // Komputer Belum Isi UPS
+            const komNoUps = assets.filter(a => {
+                if (a.category !== 'Komputer') return false;
+                const upsInfo = getEffectiveUpsInfo(a);
+                return upsInfo && upsInfo.status === 'Belum Isi UPS';
+            }).length;
+
+            // Masalah UPS (Unit UPS Rusak, atau Komputer/Panel dengan UPS Rusak)
+            const upsIssue = assets.filter(a => {
+                if (a.category === 'UPS' && a.status === 'Rusak') return true;
+                if (a.category === 'Komputer' || a.category === 'Panel') {
+                    const upsInfo = getEffectiveUpsInfo(a);
+                    return upsInfo && upsInfo.status === 'UPS Rusak';
+                }
+                return false;
+            }).length;
+
+            // Perangkat Rusak (Semua kategori berstatus Rusak)
+            const deviceRusak = assets.filter(a => a.status === 'Rusak').length;
+
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statKomNoUps').textContent = komNoUps;
+            document.getElementById('statUpsIssue').textContent = upsIssue;
+            document.getElementById('statDeviceRusak').textContent = deviceRusak;
+
+            // Hitung per kategori
+            const categories = ['Komputer', 'Monitor', 'Printer', 'UPS', 'Panel', 'Switch'];
+            categories.forEach(cat => {
+                const count = assets.filter(a => a.category === cat).length;
+                const el = document.getElementById(`catCount${cat}`);
+                if (el) el.textContent = count;
+            });
+        }
+
+        // =========================================================================
+        // FILTER & RENDER TABEL + RELASI BALIK
+        // =========================================================================
+        function applyQuickStatFilter(type) {
+            document.getElementById('searchInput').value = '';
+            if (type === 'ALL') {
+                setCategoryFilter('Semua');
+                document.getElementById('statusFilter').value = 'Semua';
+            } else if (type === 'KOM_NO_UPS') {
+                setCategoryFilter('Komputer');
+                document.getElementById('statusFilter').value = 'Belum Ada/Isi UPS';
+            } else if (type === 'UPS_ISSUE') {
+                setCategoryFilter('Semua');
+                document.getElementById('statusFilter').value = 'UPS Rusak';
+            } else if (type === 'DEVICE_RUSAK') {
+                setCategoryFilter('Semua');
+                document.getElementById('statusFilter').value = 'Perangkat Rusak';
+            }
+            renderTable();
+        }
+
+        function setCategoryFilter(category) {
+            currentCategoryFilter = category;
+
+            // Update tampilan tombol tab
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if (btn.dataset.cat === category) {
+                    btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+                    btn.classList.add('bg-slate-900', 'text-white');
+                } else {
+                    btn.classList.remove('bg-slate-900', 'text-white');
+                    btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+                }
+            });
+
+            renderTable();
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('statusFilter').value = 'Semua';
+            setCategoryFilter('Semua');
+        }
+
+        /**
+         * Membangun informasi relasi & koneksi untuk setiap baris tabel
+         * termasuk Relasi Balik Otomatis (Monitor -> Komputer, Printer -> Komputer, UPS -> Komputer/Panel, Switch -> Panel)
+         */
+        function getRelationInfoForAsset(asset) {
+            const tags = [];
+            let searchableNames = [];
+
+            if (asset.category === 'Komputer') {
+                // Monitor yang terhubung
+                const connectedMonitors = (asset.monitorIds || [])
+                    .map(id => assets.find(m => m.id === id))
+                    .filter(Boolean);
+
+                if (connectedMonitors.length > 0) {
+                    connectedMonitors.forEach(m => {
+                        searchableNames.push(`${m.code} ${m.name}`);
+                        tags.push(`
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200/80">
+                                <i data-lucide="monitor" class="w-3 h-3"></i>
+                                ${escapeHtml(m.code)} (${escapeHtml(m.name)})
+                            </span>
+                        `);
+                    });
+                } else {
+                    tags.push(`
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs text-slate-400 bg-slate-100 border border-slate-200/60">
+                            Belum Terhubung Monitor
+                        </span>
+                    `);
+                }
+
+                // Printer yang terhubung
+                const connectedPrinters = (asset.printerIds || [])
+                    .map(id => assets.find(p => p.id === id))
+                    .filter(Boolean);
+
+                if (connectedPrinters.length > 0) {
+                    connectedPrinters.forEach(p => {
+                        searchableNames.push(`${p.code} ${p.name}`);
+                        tags.push(`
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-purple-50 text-purple-700 border border-purple-200/80">
+                                <i data-lucide="printer" class="w-3 h-3"></i>
+                                ${escapeHtml(p.code)} (${escapeHtml(p.name)})
+                            </span>
+                        `);
+                    });
+                } else {
+                    tags.push(`
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs text-slate-400 bg-slate-100 border border-slate-200/60">
+                            Belum Terhubung Printer
+                        </span>
+                    `);
+                }
+            } else if (asset.category === 'Panel') {
+                // Perangkat inventaris di dalam panel
+                const insideDevices = (asset.panelDeviceIds || [])
+                    .map(id => assets.find(d => d.id === id))
+                    .filter(Boolean);
+
+                insideDevices.forEach(d => {
+                    searchableNames.push(`${d.code} ${d.name}`);
+                    const catCfg = CATEGORY_CONFIG[d.category] || CATEGORY_CONFIG['Switch'];
+                    tags.push(`
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium ${catCfg.badgeClass}">
+                            <i data-lucide="${catCfg.icon}" class="w-3 h-3"></i>
+                            ${escapeHtml(d.code)} (${escapeHtml(d.name)})
+                        </span>
+                    `);
+                });
+
+                // Item manual / komponen panel lainnya
+                const manualItems = asset.panelManualItems || [];
+                manualItems.forEach(item => {
+                    searchableNames.push(item);
+                    tags.push(`
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                            <i data-lucide="cpu" class="w-3 h-3 text-slate-500"></i>
+                            ${escapeHtml(item)}
+                        </span>
+                    `);
+                });
+
+                if (insideDevices.length === 0 && manualItems.length === 0) {
+                    tags.push(`<span class="text-xs text-slate-400 italic">Panel belum diisi perangkat/komponen</span>`);
+                }
+            } else if (asset.category === 'Monitor') {
+                // Relasi balik: Komputer mana yang terhubung ke monitor ini
+                const parentComputers = assets.filter(a => a.category === 'Komputer' && (a.monitorIds || []).includes(asset.id));
+                if (parentComputers.length > 0) {
+                    parentComputers.forEach(c => {
+                        searchableNames.push(`${c.code} ${c.name}`);
+                        tags.push(`
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/80">
+                                <i data-lucide="pc-case" class="w-3 h-3"></i>
+                                Terhubung ke: ${escapeHtml(c.code)} (${escapeHtml(c.name)})
+                            </span>
+                        `);
+                    });
+                } else {
+                    tags.push(`<span class="text-xs text-slate-400 italic">Belum terhubung ke Komputer mana pun</span>`);
+                }
+            } else if (asset.category === 'Printer') {
+                // Relasi balik: Komputer mana saja yang terhubung ke printer ini
+                const parentComputers = assets.filter(a => a.category === 'Komputer' && (a.printerIds || []).includes(asset.id));
+                if (parentComputers.length > 0) {
+                    parentComputers.forEach(c => {
+                        searchableNames.push(`${c.code} ${c.name}`);
+                        tags.push(`
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/80">
+                                <i data-lucide="pc-case" class="w-3 h-3"></i>
+                                Dipakai oleh: ${escapeHtml(c.code)} (${escapeHtml(c.name)})
+                            </span>
+                        `);
+                    });
+                } else {
+                    tags.push(`<span class="text-xs text-slate-400 italic">Belum terhubung ke Komputer mana pun</span>`);
+                }
+            } else if (asset.category === 'UPS') {
+                // Relasi balik: Terpasang di Komputer atau Panel mana
+                const usedByComputers = assets.filter(a => a.category === 'Komputer' && a.upsId === asset.id);
+                const usedByPanels = assets.filter(a => a.category === 'Panel' && (a.upsId === asset.id || (a.panelDeviceIds || []).includes(asset.id)));
+
+                usedByComputers.forEach(c => {
+                    searchableNames.push(`${c.code} ${c.name}`);
+                    tags.push(`
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/80">
+                            <i data-lucide="pc-case" class="w-3 h-3"></i>
+                            Terpasang di: ${escapeHtml(c.code)} (${escapeHtml(c.name)})
+                        </span>
+                    `);
+                });
+
+                usedByPanels.forEach(p => {
+                    searchableNames.push(`${p.code} ${p.name}`);
+                    tags.push(`
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-orange-50 text-orange-700 border border-orange-200/80">
+                            <i data-lucide="zap" class="w-3 h-3"></i>
+                            Di dalam Panel: ${escapeHtml(p.code)} (${escapeHtml(p.name)})
+                        </span>
+                    `);
+                });
+
+                if (usedByComputers.length === 0 && usedByPanels.length === 0) {
+                    tags.push(`<span class="text-xs text-slate-400 italic">Belum terpasang di Komputer/Panel</span>`);
+                }
+            } else if (asset.category === 'Switch') {
+                // Relasi balik: Berada di dalam Panel mana
+                const parentPanels = assets.filter(a => a.category === 'Panel' && (a.panelDeviceIds || []).includes(asset.id));
+                if (parentPanels.length > 0) {
+                    parentPanels.forEach(p => {
+                        searchableNames.push(`${p.code} ${p.name}`);
+                        tags.push(`
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-orange-50 text-orange-700 border border-orange-200/80">
+                                <i data-lucide="zap" class="w-3 h-3"></i>
+                                Di dalam Panel: ${escapeHtml(p.code)} (${escapeHtml(p.name)})
+                            </span>
+                        `);
+                    });
+                } else {
+                    tags.push(`<span class="text-xs text-slate-400 italic">Di luar panel / berdiri sendiri</span>`);
+                }
+            }
+
+            return {
+                html: `<div class="flex flex-wrap gap-1.5">${tags.join('')}</div>`,
+                searchableText: searchableNames.join(' ')
+            };
+        }
+
+        function renderUpsBadgeCell(asset) {
+            if (asset.category === 'Komputer' || asset.category === 'Panel') {
+                const upsInfo = getEffectiveUpsInfo(asset);
+                let badgeStyle = '';
+                let iconName = '';
+
+                if (upsInfo.status === 'Sudah Isi UPS (Normal)' || upsInfo.status === 'Sudah Ada UPS (Normal)') {
+                    badgeStyle = 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+                    iconName = 'battery-charging';
+                } else if (upsInfo.status === 'UPS Rusak') {
+                    badgeStyle = 'bg-rose-50 text-rose-700 border border-rose-200';
+                    iconName = 'zap-off';
+                } else {
+                    // Belum Isi UPS / Belum Ada UPS
+                    badgeStyle = 'bg-amber-50 text-amber-800 border border-amber-200';
+                    iconName = 'battery-warning';
+                }
+
+                const unitLabel = upsInfo.unit
+                    ? `<div class="text-xs text-slate-500 mt-1 font-mono">Unit: ${escapeHtml(upsInfo.unit.code)} (${escapeHtml(upsInfo.unit.name)})</div>`
+                    : '';
+
+                return `
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold ${badgeStyle}">
+                            <i data-lucide="${iconName}" class="w-3.5 h-3.5 shrink-0"></i>
+                            ${escapeHtml(upsInfo.status)}
+                        </span>
+                        ${unitLabel}
+                    </div>
+                `;
+            }
+
+            if (asset.category === 'UPS') {
+                if (asset.status === 'Rusak') {
+                    return `
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                            <i data-lucide="zap-off" class="w-3.5 h-3.5"></i>
+                            Unit UPS Rusak
+                        </span>
+                    `;
+                }
+                return `
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <i data-lucide="battery-charging" class="w-3.5 h-3.5"></i>
+                        Unit UPS ${escapeHtml(asset.status)}
+                    </span>
+                `;
+            }
+
+            return `<span class="text-xs text-slate-400">-</span>`;
+        }
+
+        function renderTable() {
+            const searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
+            const statusFilter = document.getElementById('statusFilter').value;
+            const tbody = document.getElementById('inventoryTableBody');
+            const emptyState = document.getElementById('emptyState');
+
+            const filtered = assets.filter(asset => {
+                // Filter Kategori
+                if (currentCategoryFilter !== 'Semua' && asset.category !== currentCategoryFilter) {
+                    return false;
+                }
+
+                // Filter Status Cepat
+                if (statusFilter !== 'Semua') {
+                    const upsInfo = getEffectiveUpsInfo(asset);
+                    if (statusFilter === 'Belum Ada/Isi UPS') {
+                        if (!upsInfo || (upsInfo.status !== 'Belum Isi UPS' && upsInfo.status !== 'Belum Ada UPS')) {
+                            return false;
+                        }
+                    } else if (statusFilter === 'UPS Rusak') {
+                        const isUpsUnitRusak = asset.category === 'UPS' && asset.status === 'Rusak';
+                        const isLinkedUpsRusak = upsInfo && upsInfo.status === 'UPS Rusak';
+                        if (!isUpsUnitRusak && !isLinkedUpsRusak) {
+                            return false;
+                        }
+                    } else if (statusFilter === 'Perangkat Normal') {
+                        if (asset.status !== 'Normal') return false;
+                    } else if (statusFilter === 'Perangkat Rusak') {
+                        if (asset.status !== 'Rusak') return false;
+                    } else if (statusFilter === 'Perangkat Cadangan') {
+                        if (asset.status !== 'Cadangan') return false;
+                    }
+                }
+
+                // Filter Pencarian Teks (termasuk nama monitor/printer terhubung & isi panel)
+                if (searchQuery) {
+                    const relInfo = getRelationInfoForAsset(asset);
+                    const upsInfo = getEffectiveUpsInfo(asset);
+                    const upsText = upsInfo ? `${upsInfo.status} ${upsInfo.unit ? upsInfo.unit.code + ' ' + upsInfo.unit.name : ''}` : '';
+                    const searchableText = `${asset.code} ${asset.category} ${asset.name} ${asset.location} ${asset.status} ${asset.notes || ''} ${relInfo.searchableText} ${upsText}`.toLowerCase();
+                    if (!searchableText.includes(searchQuery)) {
+                        return false;
+                    }
+                }
+
+                return true;
+            });
+
+            document.getElementById('tableCountInfo').textContent = `Menampilkan ${filtered.length} dari ${assets.length} perangkat`;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map(asset => {
+                const catConfig = CATEGORY_CONFIG[asset.category] || CATEGORY_CONFIG['Komputer'];
+                const statusClass = STATUS_BADGES[asset.status] || 'bg-slate-100 text-slate-700';
+                const relInfo = getRelationInfoForAsset(asset);
+                const upsCellHtml = renderUpsBadgeCell(asset);
+
+                return `
+                    <tr class="hover:bg-slate-50/90 transition-colors group">
+                        <td class="py-3.5 px-4 whitespace-nowrap align-top">
+                            <div class="flex flex-col items-start gap-1.5">
+                                <span class="font-mono font-bold text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded-lg text-xs border border-slate-200/80">${escapeHtml(asset.code)}</span>
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium ${catConfig.badgeClass}">
+                                    <i data-lucide="${catConfig.icon}" class="w-3 h-3"></i>
+                                    ${escapeHtml(asset.category)}
+                                </span>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 align-top">
+                            <div class="font-semibold text-slate-900">${escapeHtml(asset.name)}</div>
+                            ${asset.notes ? `<div class="text-xs text-slate-500 mt-1 line-clamp-1" title="${escapeHtml(asset.notes)}">${escapeHtml(asset.notes)}</div>` : ''}
+                        </td>
+                        <td class="py-3.5 px-4 align-top max-w-sm">
+                            ${relInfo.html}
+                        </td>
+                        <td class="py-3.5 px-4 align-top whitespace-nowrap">
+                            ${upsCellHtml}
+                        </td>
+                        <td class="py-3.5 px-4 align-top">
+                            <div class="text-slate-800 font-medium text-xs sm:text-sm flex items-start gap-1">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5"></i>
+                                <span>${escapeHtml(asset.location)}</span>
+                            </div>
+                            <div class="mt-1.5">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${statusClass}">
+                                    Unit: ${escapeHtml(asset.status)}
+                                </span>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap text-right align-top">
+                            <div class="inline-flex items-center justify-end gap-1">
+                                <button onclick="openDetailModal('${asset.id}')" title="Lihat Detail Relasi" class="p-2 text-slate-500 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="openAssetModal('${asset.id}')" title="Edit Perangkat" class="p-2 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors">
+                                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="confirmDeleteAsset('${asset.id}')" title="Hapus Perangkat" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // MODAL TAMBAH / EDIT & RELASI DINAMIS (KOMPUTER & PANEL)
+        // =========================================================================
+        function generateSuggestedCode(category) {
+            const prefix = CATEGORY_CONFIG[category]?.prefix || 'AST';
+            let maxNum = 0;
+            const regex = new RegExp(`^${prefix}-(\\d+)$`, 'i');
+            assets.forEach(a => {
+                const match = a.code.trim().match(regex);
+                if (match) {
+                    const num = parseInt(match[1], 10);
+                    if (num > maxNum) maxNum = num;
+                }
+            });
+            const nextNum = String(maxNum + 1).padStart(3, '0');
+            return `${prefix}-${nextNum}`;
+        }
+
+        function populateRelationSelectors(currentAsset = null) {
+            const currentId = currentAsset ? currentAsset.id : null;
+
+            // 1. Populate Monitor Checkboxes untuk Komputer
+            const monitors = assets.filter(a => a.category === 'Monitor');
+            const selectedMonitors = currentAsset?.monitorIds || [];
+            const monitorContainer = document.getElementById('komMonitorList');
+
+            if (monitors.length === 0) {
+                monitorContainer.innerHTML = `<p class="text-xs text-slate-400 col-span-2 py-1">Belum ada perangkat Monitor di inventaris. Tambahkan Monitor terlebih dahulu.</p>`;
+            } else {
+                monitorContainer.innerHTML = monitors.map(m => {
+                    const checked = selectedMonitors.includes(m.id) ? 'checked' : '';
+                    return `
+                        <label class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-50 cursor-pointer border border-transparent hover:border-slate-200 text-xs">
+                            <input type="checkbox" value="${m.id}" ${checked} class="komMonitorCheck rounded text-brand-600 focus:ring-brand-500">
+                            <span class="font-mono font-semibold text-slate-700">${escapeHtml(m.code)}</span>
+                            <span class="text-slate-600 truncate">${escapeHtml(m.name)}</span>
+                        </label>
+                    `;
+                }).join('');
+            }
+
+            // 2. Populate Printer Checkboxes untuk Komputer
+            const printers = assets.filter(a => a.category === 'Printer');
+            const selectedPrinters = currentAsset?.printerIds || [];
+            const printerContainer = document.getElementById('komPrinterList');
+
+            if (printers.length === 0) {
+                printerContainer.innerHTML = `<p class="text-xs text-slate-400 col-span-2 py-1">Belum ada perangkat Printer di inventaris. Tambahkan Printer terlebih dahulu.</p>`;
+            } else {
+                printerContainer.innerHTML = printers.map(p => {
+                    const checked = selectedPrinters.includes(p.id) ? 'checked' : '';
+                    return `
+                        <label class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-50 cursor-pointer border border-transparent hover:border-slate-200 text-xs">
+                            <input type="checkbox" value="${p.id}" ${checked} class="komPrinterCheck rounded text-brand-600 focus:ring-brand-500">
+                            <span class="font-mono font-semibold text-slate-700">${escapeHtml(p.code)}</span>
+                            <span class="text-slate-600 truncate">${escapeHtml(p.name)}</span>
+                        </label>
+                    `;
+                }).join('');
+            }
+
+            // 3. Populate Checklist Perangkat Inventaris untuk Panel (Switch, UPS, Komputer, dll. kecuali Panel itu sendiri)
+            const candidateDevices = assets.filter(a => a.category !== 'Panel' && a.id !== currentId);
+            const selectedPanelDevices = currentAsset?.panelDeviceIds || [];
+            const panelDevicesContainer = document.getElementById('panelDevicesList');
+
+            if (candidateDevices.length === 0) {
+                panelDevicesContainer.innerHTML = `<p class="text-xs text-slate-400 col-span-2 py-1">Belum ada perangkat lain (Switch/UPS/Komputer) di inventaris.</p>`;
+            } else {
+                panelDevicesContainer.innerHTML = candidateDevices.map(d => {
+                    const checked = selectedPanelDevices.includes(d.id) ? 'checked' : '';
+                    return `
+                        <label class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-50 cursor-pointer border border-transparent hover:border-slate-200 text-xs">
+                            <input type="checkbox" value="${d.id}" ${checked} class="panelDeviceCheck rounded text-orange-600 focus:ring-orange-500">
+                            <span class="font-mono font-semibold text-slate-700">${escapeHtml(d.code)}</span>
+                            <span class="text-slate-600 truncate">${escapeHtml(d.name)}</span>
+                        </label>
+                    `;
+                }).join('');
+            }
+
+            // 4. Populate Dropdown Unit UPS (untuk Komputer dan Panel)
+            const upsUnits = assets.filter(a => a.category === 'UPS');
+            const upsOptionsHtml = `<option value="">-- Tidak Pilih / Tanpa Unit UPS --</option>` + upsUnits.map(u => {
+                const statusTag = u.status === 'Rusak' ? ' [RUSAK]' : ` [${u.status}]`;
+                return `<option value="${u.id}" data-ups-status="${u.status}">${escapeHtml(u.code)} - ${escapeHtml(u.name)}${statusTag}</option>`;
+            }).join('');
+
+            const komUpsSelect = document.getElementById('fieldKomUpsUnit');
+            const panelUpsSelect = document.getElementById('fieldPanelUpsUnit');
+            komUpsSelect.innerHTML = upsOptionsHtml;
+            panelUpsSelect.innerHTML = upsOptionsHtml;
+
+            if (currentAsset) {
+                if (currentAsset.category === 'Komputer') {
+                    komUpsSelect.value = currentAsset.upsId || '';
+                } else if (currentAsset.category === 'Panel') {
+                    panelUpsSelect.value = currentAsset.upsId || '';
+                }
+            }
+        }
+
+        function handleUpsUnitDropdownChange(context) {
+            const selectEl = document.getElementById(context === 'kom' ? 'fieldKomUpsUnit' : 'fieldPanelUpsUnit');
+            const statusEl = document.getElementById(context === 'kom' ? 'fieldKomUpsStatus' : 'fieldPanelUpsStatus');
+            const selectedOption = selectEl.options[selectEl.selectedIndex];
+
+            if (!selectEl.value) {
+                statusEl.value = context === 'kom' ? 'Belum Isi UPS' : 'Belum Ada UPS';
+                return;
+            }
+
+            const unitStatus = selectedOption.dataset.upsStatus;
+            if (unitStatus === 'Rusak') {
+                statusEl.value = 'UPS Rusak';
+            } else {
+                statusEl.value = context === 'kom' ? 'Sudah Isi UPS (Normal)' : 'Sudah Ada UPS (Normal)';
+            }
+        }
+
+        function clearCheckboxSelection(className) {
+            document.querySelectorAll(`.${className}`).forEach(cb => {
+                cb.checked = false;
+            });
+            showToast('Pilihan koneksi dikosongkan.', 'info');
+        }
+
+        // Manajemen Tag/Chip Item Manual di Dalam Panel
+        function renderPanelManualTags() {
+            const container = document.getElementById('panelManualTagsContainer');
+            if (currentPanelManualItems.length === 0) {
+                container.innerHTML = `<span class="text-xs text-slate-400 italic">Belum ada item manual ditambahkan.</span>`;
+                return;
+            }
+
+            container.innerHTML = currentPanelManualItems.map((item, idx) => `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-orange-100 text-orange-800 border border-orange-200">
+                    ${escapeHtml(item)}
+                    <button type="button" onclick="removePanelManualItem(${idx})" class="text-orange-600 hover:text-orange-900 focus:outline-none">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </span>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function handleManualItemKeydown(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                addPanelManualItem();
+            }
+        }
+
+        function addPanelManualItem() {
+            const input = document.getElementById('panelManualItemInput');
+            const val = input.value.trim();
+            if (!val) return;
+
+            if (!currentPanelManualItems.includes(val)) {
+                currentPanelManualItems.push(val);
+                renderPanelManualTags();
+            }
+            input.value = '';
+            input.focus();
+        }
+
+        function removePanelManualItem(index) {
+            currentPanelManualItems.splice(index, 1);
+            renderPanelManualTags();
+        }
+
+        function toggleCategorySpecificSections(category) {
+            const komSection = document.getElementById('komputerSpecificSection');
+            const panelSection = document.getElementById('panelSpecificSection');
+
+            komSection.classList.add('hidden');
+            panelSection.classList.add('hidden');
+
+            if (category === 'Komputer') {
+                komSection.classList.remove('hidden');
+            } else if (category === 'Panel') {
+                panelSection.classList.remove('hidden');
+            }
+        }
+
+        function handleCategoryChange() {
+            const category = document.getElementById('fieldCategory').value;
+            const assetId = document.getElementById('assetId').value;
+
+            if (!assetId) {
+                document.getElementById('fieldCode').value = generateSuggestedCode(category);
+            }
+
+            toggleCategorySpecificSections(category);
+        }
+
+        function openAssetModal(id = null) {
+            const modal = document.getElementById('assetModal');
+            const form = document.getElementById('assetForm');
+            form.reset();
+
+            if (id) {
+                // Mode Edit
+                const asset = assets.find(a => a.id === id);
+                if (!asset) return;
+
+                document.getElementById('modalTitle').textContent = 'Edit Data Perangkat';
+                document.getElementById('assetId').value = asset.id;
+                document.getElementById('fieldCategory').value = asset.category;
+                document.getElementById('fieldCode').value = asset.code;
+                document.getElementById('fieldName').value = asset.name;
+                document.getElementById('fieldLocation').value = asset.location;
+                document.getElementById('fieldStatus').value = asset.status;
+                document.getElementById('fieldNotes').value = asset.notes || '';
+
+                currentPanelManualItems = [...(asset.panelManualItems || [])];
+                populateRelationSelectors(asset);
+                toggleCategorySpecificSections(asset.category);
+
+                if (asset.category === 'Komputer') {
+                    document.getElementById('fieldKomUpsStatus').value = asset.upsStatus || 'Belum Isi UPS';
+                    document.getElementById('fieldKomUpsUnit').value = asset.upsId || '';
+                } else if (asset.category === 'Panel') {
+                    document.getElementById('fieldPanelUpsStatus').value = asset.upsStatus || 'Belum Ada UPS';
+                    document.getElementById('fieldPanelUpsUnit').value = asset.upsId || '';
+                    renderPanelManualTags();
+                }
+            } else {
+                // Mode Tambah Baru
+                document.getElementById('modalTitle').textContent = 'Tambah Perangkat Baru';
+                document.getElementById('assetId').value = '';
+                const defaultCat = currentCategoryFilter !== 'Semua' ? currentCategoryFilter : 'Komputer';
+                document.getElementById('fieldCategory').value = defaultCat;
+                document.getElementById('fieldCode').value = generateSuggestedCode(defaultCat);
+                document.getElementById('fieldStatus').value = 'Normal';
+
+                currentPanelManualItems = [];
+                populateRelationSelectors(null);
+                toggleCategorySpecificSections(defaultCat);
+                renderPanelManualTags();
+            }
+
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeAssetModal() {
+            document.getElementById('assetModal').classList.add('hidden');
+        }
+
+        function saveAsset(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('assetId').value;
+            const category = document.getElementById('fieldCategory').value;
+            const code = document.getElementById('fieldCode').value.trim();
+            const name = document.getElementById('fieldName').value.trim();
+            const location = document.getElementById('fieldLocation').value.trim();
+            const status = document.getElementById('fieldStatus').value;
+            const notes = document.getElementById('fieldNotes').value.trim();
+
+            // Validasi duplikasi Kode Aset
+            const isDuplicateCode = assets.some(a => a.code.toLowerCase() === code.toLowerCase() && a.id !== id);
+            if (isDuplicateCode) {
+                showToast(`Kode Aset "${code}" sudah digunakan perangkat lain!`, 'error');
+                return;
+            }
+
+            // Data khusus kategori Komputer atau Panel
+            let extraFields = {};
+            if (category === 'Komputer') {
+                const monitorIds = Array.from(document.querySelectorAll('.komMonitorCheck:checked')).map(cb => cb.value);
+                const printerIds = Array.from(document.querySelectorAll('.komPrinterCheck:checked')).map(cb => cb.value);
+                const upsStatus = document.getElementById('fieldKomUpsStatus').value;
+                const upsId = document.getElementById('fieldKomUpsUnit').value;
+
+                extraFields = {
+                    monitorIds,
+                    printerIds,
+                    upsStatus,
+                    upsId
+                };
+            } else if (category === 'Panel') {
+                // Pastikan input manual yang belum diklik "+ Tambah" ikut tersimpan jika ada teks
+                const pendingManual = document.getElementById('panelManualItemInput').value.trim();
+                if (pendingManual && !currentPanelManualItems.includes(pendingManual)) {
+                    currentPanelManualItems.push(pendingManual);
+                }
+
+                const panelDeviceIds = Array.from(document.querySelectorAll('.panelDeviceCheck:checked')).map(cb => cb.value);
+                const upsStatus = document.getElementById('fieldPanelUpsStatus').value;
+                const upsId = document.getElementById('fieldPanelUpsUnit').value;
+
+                // Jika memilih unit UPS di dropdown panel, pastikan unit UPS tersebut juga tercatat di panelDeviceIds jika belum ada
+                if (upsId && !panelDeviceIds.includes(upsId)) {
+                    panelDeviceIds.push(upsId);
+                }
+
+                extraFields = {
+                    panelDeviceIds,
+                    panelManualItems: [...currentPanelManualItems],
+                    upsStatus,
+                    upsId
+                };
+            }
+
+            if (id) {
+                // Update existing
+                const index = assets.findIndex(a => a.id === id);
+                if (index !== -1) {
+                    assets[index] = {
+                        id,
+                        category,
+                        code,
+                        name,
+                        location,
+                        status,
+                        notes,
+                        ...extraFields
+                    };
+                    showToast(`Perangkat ${code} berhasil diperbarui.`, 'success');
+                }
+            } else {
+                // Create new
+                const newAsset = {
+                    id: 'ast-' + Date.now(),
+                    category,
+                    code,
+                    name,
+                    location,
+                    status,
+                    notes,
+                    ...extraFields
+                };
+                assets.unshift(newAsset);
+                showToast(`Perangkat ${code} berhasil ditambahkan.`, 'success');
+            }
+
+            saveToStorage();
+            closeAssetModal();
+            refreshUI();
+        }
+
+        // =========================================================================
+        // MODAL DETAIL PERANGKAT & RELASI
+        // =========================================================================
+        function openDetailModal(id) {
+            const asset = assets.find(a => a.id === id);
+            if (!asset) return;
+
+            const catConfig = CATEGORY_CONFIG[asset.category];
+            const statusClass = STATUS_BADGES[asset.status];
+
+            const badgeCat = document.getElementById('detailBadgeCat');
+            badgeCat.textContent = asset.category;
+            badgeCat.className = `px-2.5 py-1 rounded-lg text-xs font-semibold ${catConfig.badgeClass}`;
+
+            document.getElementById('detailCode').textContent = asset.code;
+            document.getElementById('detailName').textContent = asset.name;
+            document.getElementById('detailLocation').textContent = asset.location;
+
+            const badgeStatus = document.getElementById('detailBadgeStatus');
+            badgeStatus.textContent = asset.status;
+            badgeStatus.className = `px-2.5 py-1 rounded-full text-xs font-semibold shrink-0 ${statusClass}`;
+
+            // Render detail koneksi & status UPS
+            const relBox = document.getElementById('detailRelationBox');
+            const relInfo = getRelationInfoForAsset(asset);
+            const upsCellHtml = renderUpsBadgeCell(asset);
+
+            let upsSectionHtml = '';
+            if (asset.category === 'Komputer' || asset.category === 'Panel' || asset.category === 'UPS') {
+                upsSectionHtml = `
+                    <div class="pt-2 border-t border-slate-200/80">
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Status Kelistrikan / UPS</p>
+                        ${upsCellHtml}
+                    </div>
+                `;
+            }
+
+            relBox.innerHTML = `
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Koneksi & Relasi Perangkat</p>
+                    ${relInfo.html}
+                </div>
+                ${upsSectionHtml}
+            `;
+
+            document.getElementById('detailNotes').textContent = asset.notes || 'Tidak ada catatan tambahan.';
+
+            // Hubungkan tombol Edit di modal detail
+            const editBtn = document.getElementById('detailEditBtn');
+            editBtn.onclick = () => {
+                closeDetailModal();
+                openAssetModal(asset.id);
+            };
+
+            document.getElementById('detailModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.add('hidden');
+        }
+
+        // =========================================================================
+        // HAPUS, MUAT ULANG CONTOH & RESET DATA
+        // =========================================================================
+        function confirmDeleteAsset(id) {
+            const asset = assets.find(a => a.id === id);
+            if (!asset) return;
+
+            document.getElementById('confirmTitle').textContent = 'Hapus Perangkat?';
+            document.getElementById('confirmMessage').textContent = `Anda akan menghapus perangkat "${asset.name}" (${asset.code}). Relasi yang terhubung ke perangkat ini juga akan dilepas.`;
+            
+            pendingConfirmCallback = () => {
+                assets = assets.filter(a => a.id !== id);
+                // Bersihkan referensi ID yang dihapus dari Komputer & Panel lain
+                assets.forEach(a => {
+                    if (a.monitorIds) a.monitorIds = a.monitorIds.filter(mId => mId !== id);
+                    if (a.printerIds) a.printerIds = a.printerIds.filter(pId => pId !== id);
+                    if (a.panelDeviceIds) a.panelDeviceIds = a.panelDeviceIds.filter(dId => dId !== id);
+                    if (a.upsId === id) a.upsId = '';
+                });
+                saveToStorage();
+                refreshUI();
+                showToast(`Perangkat ${asset.code} telah dihapus.`, 'info');
+            };
+
+            document.getElementById('confirmActionBtn').onclick = () => {
+                if (pendingConfirmCallback) pendingConfirmCallback();
+                closeConfirmModal();
+            };
+
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function confirmResetSeed() {
+            document.getElementById('dataMenuDropdown').classList.add('hidden');
+            document.getElementById('confirmTitle').textContent = 'Muat Ulang Data Contoh?';
+            document.getElementById('confirmMessage').textContent = 'Data saat ini akan diganti dengan data contoh bawaan (3 Komputer, 3 Monitor, 2 Printer, 3 UPS, 2 Switch, 2 Panel).';
+
+            pendingConfirmCallback = () => {
+                assets = JSON.parse(JSON.stringify(INITIAL_SEED_DATA));
+                saveToStorage();
+                refreshUI();
+                showToast('Data contoh berhasil dimuat ulang.', 'success');
+            };
+
+            document.getElementById('confirmActionBtn').onclick = () => {
+                if (pendingConfirmCallback) pendingConfirmCallback();
+                closeConfirmModal();
+            };
+
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function confirmClearAll() {
+            document.getElementById('dataMenuDropdown').classList.add('hidden');
+            document.getElementById('confirmTitle').textContent = 'Kosongkan Semua Data?';
+            document.getElementById('confirmMessage').textContent = 'Seluruh data inventaris perangkat akan dihapus permanen dari browser ini. Pastikan Anda sudah melakukan backup JSON/CSV jika diperlukan.';
+
+            pendingConfirmCallback = () => {
+                assets = [];
+                saveToStorage();
+                refreshUI();
+                showToast('Seluruh data inventaris berhasil dikosongkan.', 'info');
+            };
+
+            document.getElementById('confirmActionBtn').onclick = () => {
+                if (pendingConfirmCallback) pendingConfirmCallback();
+                closeConfirmModal();
+            };
+
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            pendingConfirmCallback = null;
+        }
+
+        // =========================================================================
+        // EKSPOR (CSV & JSON) DAN IMPOR (JSON)
+        // =========================================================================
+        function toggleDataMenu() {
+            const dropdown = document.getElementById('dataMenuDropdown');
+            dropdown.classList.toggle('hidden');
+        }
+
+        function exportCSV() {
+            document.getElementById('dataMenuDropdown').classList.add('hidden');
+            if (assets.length === 0) {
+                showToast('Tidak ada data untuk diekspor.', 'error');
+                return;
+            }
+
+            const headers = [
+                'Kode Aset', 'Kategori', 'Nama / Label Perangkat', 'Lokasi / Ruangan / PIC',
+                'Status Perangkat', 'Koneksi / Isi Panel / Relasi', 'Status UPS', 'Unit UPS', 'Catatan'
+            ];
+
+            const rows = assets.map(a => {
+                const relInfo = getRelationInfoForAsset(a);
+                const upsInfo = getEffectiveUpsInfo(a);
+                const upsStatusStr = upsInfo ? upsInfo.status : (a.category === 'UPS' ? `Unit UPS ${a.status}` : '-');
+                const upsUnitStr = upsInfo && upsInfo.unit ? `${upsInfo.unit.code} (${upsInfo.unit.name})` : '-';
+
+                return [
+                    a.code,
+                    a.category,
+                    a.name,
+                    a.location,
+                    a.status,
+                    relInfo.searchableText || '-',
+                    upsStatusStr,
+                    upsUnitStr,
+                    a.notes || ''
+                ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(',');
+            });
+
+            // Tambahkan BOM (\uFEFF) agar Excel membaca karakter UTF-8 dengan benar
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            downloadBlob(blob, `Inventaris_Relasi_IT_${getTodayDate()}.csv`);
+            showToast('File CSV berhasil diunduh.', 'success');
+        }
+
+        function exportJSON() {
+            document.getElementById('dataMenuDropdown').classList.add('hidden');
+            const jsonStr = JSON.stringify(assets, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            downloadBlob(blob, `Backup_Inventaris_IT_${getTodayDate()}.json`);
+            showToast('File backup JSON berhasil diunduh.', 'success');
+        }
+
+        function importJSON(event) {
+            document.getElementById('dataMenuDropdown').classList.add('hidden');
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (!Array.isArray(imported)) {
+                        throw new Error('Format JSON tidak valid (harus berupa array).');
+                    }
+                    const isValid = imported.every(item => item.code && item.category && item.name);
+                    if (!isValid) {
+                        throw new Error('Beberapa data tidak memiliki kolom wajib (Kode, Kategori, Nama).');
+                    }
+
+                    assets = imported;
+                    saveToStorage();
+                    refreshUI();
+                    showToast(`Berhasil memulihkan ${assets.length} data perangkat dari JSON.`, 'success');
+                } catch (err) {
+                    showToast(`Gagal mengimpor file: ${err.message}`, 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // =========================================================================
+        // UTILITAS & NOTIFIKASI TOAST
+        // =========================================================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: 'bg-slate-900 text-white border-slate-700',
+                error: 'bg-rose-600 text-white border-rose-500',
+                info: 'bg-brand-600 text-white border-brand-500'
+            };
+
+            const icons = {
+                success: 'check-circle',
+                error: 'alert-circle',
+                info: 'info'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.success}`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i>
+                <span>${escapeHtml(message)}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function getTodayDate() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Jalankan aplikasi saat DOM siap
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
