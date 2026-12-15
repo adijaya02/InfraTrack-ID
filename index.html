@@ -7,167 +7,179 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     body { font-family: 'Inter', sans-serif; }
+    /* Sembunyikan scrollbar horizontal pada tab kategori HP */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+<body class="bg-slate-100/80 text-slate-800 min-h-screen flex flex-col antialiased">
 
   <!-- Navbar -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-sm">
-          <i data-lucide="network" class="w-5 h-5"></i>
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-3.5 lg:py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="network" class="w-5 h-5 lg:w-6 lg:h-6"></i>
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">InfraTrack ID</h1>
-          <p class="text-xs text-slate-500 hidden sm:block">Inventaris Perangkat IT, Panel & Koneksi UPS</p>
+          <h1 class="text-lg sm:text-xl lg:text-2xl font-extrabold text-slate-900 leading-tight tracking-tight">InfraTrack ID</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Inventaris Perangkat IT, Panel & Koneksi UPS</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 sm:gap-3">
+      <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-between sm:justify-end">
         <!-- Indikator Status Backend -->
-        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
-          <span id="backendDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        <div class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 border border-slate-200">
+          <span id="backendDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
           <span id="backendText">Menghubungkan...</span>
         </div>
 
-        <button onclick="fetchDevices()" title="Sinkronkan ulang dari server" class="p-2 text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-lg border border-slate-200 transition">
-          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-        </button>
-
-        <!-- Dropdown Kelola Data -->
-        <div class="relative">
-          <button onclick="toggleDataMenu()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
-            <i data-lucide="database" class="w-4 h-4 text-slate-500"></i>
-            <span class="hidden sm:inline">Kelola Data</span>
-            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+        <div class="flex items-center gap-2 sm:gap-2.5">
+          <button onclick="fetchDevices()" title="Sinkronkan ulang dari server" class="min-h-[42px] min-w-[42px] flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-xl border border-slate-300 bg-white transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4 lg:w-5 lg:h-5"></i>
           </button>
-          <div id="dataMenu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-40">
-            <button onclick="exportCSV(); toggleDataMenu();" class="w-full px-4 py-2 text-left text-xs sm:text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2">
-              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> Export CSV (Excel)
-            </button>
-            <button onclick="backupJSON(); toggleDataMenu();" class="w-full px-4 py-2 text-left text-xs sm:text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2">
-              <i data-lucide="download" class="w-4 h-4 text-indigo-600"></i> Backup JSON
-            </button>
-            <label class="w-full px-4 py-2 text-left text-xs sm:text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
-              <i data-lucide="upload" class="w-4 h-4 text-amber-600"></i> Restore JSON
-              <input type="file" accept=".json" onchange="restoreJSON(event); toggleDataMenu();" class="hidden" />
-            </label>
-          </div>
-        </div>
 
-        <button onclick="openModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 shadow-sm transition">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>Tambah Perangkat</span>
-        </button>
+          <!-- Dropdown Kelola Data -->
+          <div class="relative">
+            <button onclick="toggleDataMenu()" class="min-h-[42px] inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition">
+              <i data-lucide="database" class="w-4 h-4 lg:w-5 lg:h-5 text-slate-500"></i>
+              <span class="hidden md:inline">Kelola Data</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+            </button>
+            <div id="dataMenu" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-40">
+              <button onclick="exportCSV(); toggleDataMenu();" class="w-full px-4 py-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> Export CSV (Excel)
+              </button>
+              <button onclick="backupJSON(); toggleDataMenu();" class="w-full px-4 py-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+                <i data-lucide="download" class="w-4 h-4 text-indigo-600"></i> Backup JSON
+              </button>
+              <label class="w-full px-4 py-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
+                <i data-lucide="upload" class="w-4 h-4 text-amber-600"></i> Restore JSON
+                <input type="file" accept=".json" onchange="restoreJSON(event); toggleDataMenu();" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <button onclick="openModal()" class="min-h-[42px] inline-flex items-center gap-2 px-4 lg:px-5 py-2 text-xs sm:text-sm lg:text-base font-semibold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-sm transition">
+            <i data-lucide="plus" class="w-4 h-4 lg:w-5 lg:h-5"></i>
+            <span>Tambah<span class="hidden sm:inline"> Perangkat</span></span>
+          </button>
+        </div>
       </div>
     </div>
   </header>
 
   <!-- Main Content -->
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+  <main class="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-5 lg:py-8 flex-1 space-y-5 lg:space-y-7">
 
     <!-- Banner Error Backend -->
-    <div id="errorBanner" class="hidden bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-xl text-sm flex items-start justify-between gap-3">
-      <div class="flex items-start gap-2.5">
-        <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5"></i>
+    <div id="errorBanner" class="hidden bg-rose-50 border border-rose-200 text-rose-800 p-4 lg:p-5 rounded-2xl text-sm lg:text-base flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <i data-lucide="alert-triangle" class="w-6 h-6 text-rose-600 shrink-0 mt-0.5"></i>
         <div>
-          <p class="font-semibold">Gagal Terhubung ke Backend API (/api/devices)</p>
-          <p id="errorBannerDetail" class="text-xs text-rose-700 mt-0.5"></p>
+          <p class="font-bold">Gagal Terhubung ke Backend API (/api/devices)</p>
+          <p id="errorBannerDetail" class="text-xs sm:text-sm text-rose-700 mt-1"></p>
         </div>
       </div>
-      <button onclick="fetchDevices()" class="px-3 py-1 bg-rose-600 text-white text-xs font-medium rounded-lg hover:bg-rose-700 shrink-0">Coba Lagi</button>
+      <button onclick="fetchDevices()" class="min-h-[42px] px-4 py-2 bg-rose-600 text-white text-sm font-semibold rounded-xl hover:bg-rose-700 shrink-0">Coba Lagi</button>
     </div>
 
     <!-- Kartu Statistik & Filter Cepat -->
-    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-      <button onclick="setQuickFilter('ALL')" id="card-ALL" class="stat-card text-left bg-white p-4 rounded-xl border border-slate-200 hover:border-indigo-400 transition shadow-sm ring-2 ring-indigo-500 bg-indigo-50/40">
-        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 lg:gap-5">
+      <button onclick="setQuickFilter('ALL')" id="card-ALL" class="stat-card text-left bg-white p-4 sm:p-5 lg:p-6 rounded-2xl border border-slate-200 hover:border-indigo-400 transition shadow-sm ring-2 ring-indigo-500 bg-indigo-50/40">
+        <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
           <span>Total Perangkat</span>
-          <i data-lucide="layers" class="w-4 h-4 text-indigo-600"></i>
+          <i data-lucide="layers" class="w-5 h-5 text-indigo-600 shrink-0"></i>
         </div>
-        <p id="statTotal" class="text-2xl font-bold text-slate-900 mt-1.5">0</p>
+        <p id="statTotal" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 mt-2">0</p>
       </button>
 
-      <button onclick="setQuickFilter('NORMAL')" id="card-NORMAL" class="stat-card text-left bg-white p-4 rounded-xl border border-slate-200 hover:border-emerald-400 transition shadow-sm">
-        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+      <button onclick="setQuickFilter('NORMAL')" id="card-NORMAL" class="stat-card text-left bg-white p-4 sm:p-5 lg:p-6 rounded-2xl border border-slate-200 hover:border-emerald-400 transition shadow-sm">
+        <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
           <span>Status Normal</span>
-          <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+          <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0"></i>
         </div>
-        <p id="statNormal" class="text-2xl font-bold text-emerald-600 mt-1.5">0</p>
+        <p id="statNormal" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-emerald-600 mt-2">0</p>
       </button>
 
-      <button onclick="setQuickFilter('STANDBY')" id="card-STANDBY" class="stat-card text-left bg-white p-4 rounded-xl border border-slate-200 hover:border-amber-400 transition shadow-sm">
-        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+      <button onclick="setQuickFilter('STANDBY')" id="card-STANDBY" class="stat-card text-left bg-white p-4 sm:p-5 lg:p-6 rounded-2xl border border-slate-200 hover:border-amber-400 transition shadow-sm">
+        <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
           <span>Standby</span>
-          <i data-lucide="pause-circle" class="w-4 h-4 text-amber-500"></i>
+          <i data-lucide="pause-circle" class="w-5 h-5 text-amber-500 shrink-0"></i>
         </div>
-        <p id="statStandby" class="text-2xl font-bold text-amber-600 mt-1.5">0</p>
+        <p id="statStandby" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-amber-600 mt-2">0</p>
       </button>
 
-      <button onclick="setQuickFilter('RUSAK')" id="card-RUSAK" class="stat-card text-left bg-white p-4 rounded-xl border border-slate-200 hover:border-rose-400 transition shadow-sm">
-        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+      <button onclick="setQuickFilter('RUSAK')" id="card-RUSAK" class="stat-card text-left bg-white p-4 sm:p-5 lg:p-6 rounded-2xl border border-slate-200 hover:border-rose-400 transition shadow-sm">
+        <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
           <span>Perangkat Rusak</span>
-          <i data-lucide="wrench" class="w-4 h-4 text-rose-600"></i>
+          <i data-lucide="wrench" class="w-5 h-5 text-rose-600 shrink-0"></i>
         </div>
-        <p id="statRusak" class="text-2xl font-bold text-rose-600 mt-1.5">0</p>
+        <p id="statRusak" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-rose-600 mt-2">0</p>
       </button>
 
-      <button onclick="setQuickFilter('NO_UPS')" id="card-NO_UPS" class="stat-card text-left bg-white p-4 rounded-xl border border-slate-200 hover:border-orange-400 transition shadow-sm">
-        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+      <button onclick="setQuickFilter('NO_UPS')" id="card-NO_UPS" class="stat-card text-left bg-white p-4 sm:p-5 lg:p-6 rounded-2xl border border-slate-200 hover:border-orange-400 transition shadow-sm">
+        <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
           <span>Belum Isi UPS</span>
-          <i data-lucide="battery-warning" class="w-4 h-4 text-orange-500"></i>
+          <i data-lucide="battery-warning" class="w-5 h-5 text-orange-500 shrink-0"></i>
         </div>
-        <p id="statNoUps" class="text-2xl font-bold text-orange-600 mt-1.5">0</p>
+        <p id="statNoUps" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-orange-600 mt-2">0</p>
       </button>
 
-      <button onclick="setQuickFilter('UPS_BROKEN')" id="card-UPS_BROKEN" class="stat-card text-left bg-white p-4 rounded-xl border border-slate-200 hover:border-red-500 transition shadow-sm">
-        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+      <button onclick="setQuickFilter('UPS_BROKEN')" id="card-UPS_BROKEN" class="stat-card text-left bg-white p-4 sm:p-5 lg:p-6 rounded-2xl border border-slate-200 hover:border-red-500 transition shadow-sm">
+        <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
           <span>UPS Rusak</span>
-          <i data-lucide="zap-off" class="w-4 h-4 text-red-600"></i>
+          <i data-lucide="zap-off" class="w-5 h-5 text-red-600 shrink-0"></i>
         </div>
-        <p id="statUpsBroken" class="text-2xl font-bold text-red-600 mt-1.5">0</p>
+        <p id="statUpsBroken" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-red-600 mt-2">0</p>
       </button>
     </section>
 
     <!-- Tab Kategori & Pencarian -->
-    <section class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div id="categoryTabs" class="flex flex-wrap items-center gap-1.5"></div>
+    <section class="bg-white p-4 lg:p-5 rounded-2xl border border-slate-200 shadow-sm">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div id="categoryTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 xl:pb-0"></div>
 
-        <div class="relative w-full lg:w-80">
-          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+        <div class="relative w-full xl:w-96 shrink-0">
+          <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
           <input
             type="text"
             id="searchInput"
-            oninput="renderTable()"
+            oninput="renderViews()"
             placeholder="Cari kode, nama, lokasi, PIC, isi panel..."
-            class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            class="w-full min-h-[46px] pl-11 pr-4 py-2.5 text-base border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
         </div>
       </div>
     </section>
 
-    <!-- Tabel Inventaris -->
-    <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+    <!-- TAMPILAN MOBILE / HP (< 1024px): Daftar Kartu Mudah Dibaca -->
+    <section id="mobileCardsContainer" class="lg:hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400 text-base">
+        Memuat data inventaris dari Supabase...
+      </div>
+    </section>
+
+    <!-- TAMPILAN KOMPUTER / LAYAR BESAR (>= 1024px): Tabel Lebar & Lega -->
+    <section class="hidden lg:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
-            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
-              <th class="py-3.5 px-4">Kode & Perangkat</th>
-              <th class="py-3.5 px-4">Kategori</th>
-              <th class="py-3.5 px-4">Lokasi & PIC</th>
-              <th class="py-3.5 px-4">Koneksi & Isi Perangkat</th>
-              <th class="py-3.5 px-4">Status UPS</th>
-              <th class="py-3.5 px-4">Status Unit</th>
-              <th class="py-3.5 px-4 text-right">Aksi</th>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs xl:text-sm font-bold text-slate-600 uppercase tracking-wider">
+              <th class="py-4 px-6 w-[22%]">Kode & Perangkat</th>
+              <th class="py-4 px-5 w-[10%]">Kategori</th>
+              <th class="py-4 px-5 w-[15%]">Lokasi & PIC</th>
+              <th class="py-4 px-5 w-[26%]">Koneksi & Isi Perangkat</th>
+              <th class="py-4 px-5 w-[13%]">Status UPS</th>
+              <th class="py-4 px-5 w-[8%]">Status</th>
+              <th class="py-4 px-6 text-right w-[6%]">Aksi</th>
             </tr>
           </thead>
-          <tbody id="tableBody" class="divide-y divide-slate-200 text-sm">
+          <tbody id="tableBody" class="divide-y divide-slate-200 text-base">
             <tr>
-              <td colspan="7" class="py-12 text-center text-slate-400">Memuat data inventaris dari Supabase...</td>
+              <td colspan="7" class="py-16 text-center text-slate-400 text-base">Memuat data inventaris dari Supabase...</td>
             </tr>
           </tbody>
         </table>
@@ -175,23 +187,23 @@
     </section>
   </main>
 
-  <!-- Modal Form Tambah / Edit Perangkat -->
-  <div id="deviceModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden my-8">
-      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-        <h2 id="modalTitle" class="text-base font-bold text-slate-900">Tambah Perangkat Baru</h2>
-        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
-          <i data-lucide="x" class="w-5 h-5"></i>
+  <!-- Modal Form Tambah / Edit Perangkat (Full-screen di HP, Lebar di Komputer) -->
+  <div id="deviceModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-6 overflow-y-auto">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden max-h-[95vh] sm:max-h-[90vh] flex flex-col">
+      <div class="px-5 sm:px-7 py-4 sm:py-5 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0">
+        <h2 id="modalTitle" class="text-lg sm:text-xl font-extrabold text-slate-900">Tambah Perangkat Baru</h2>
+        <button onclick="closeModal()" class="min-h-[42px] min-w-[42px] flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 rounded-xl transition">
+          <i data-lucide="x" class="w-6 h-6"></i>
         </button>
       </div>
 
-      <form id="deviceForm" onsubmit="handleFormSubmit(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+      <form id="deviceForm" onsubmit="handleFormSubmit(event)" class="p-5 sm:p-7 space-y-5 overflow-y-auto flex-1">
         <input type="hidden" id="fieldId" />
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori Perangkat *</label>
-            <select id="fieldCategory" onchange="onCategoryChange()" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">Kategori Perangkat *</label>
+            <select id="fieldCategory" onchange="onCategoryChange()" required class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500">
               <option value="Komputer">Komputer</option>
               <option value="Monitor">Monitor</option>
               <option value="Printer">Printer</option>
@@ -203,20 +215,20 @@
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Kode Aset *</label>
-            <input type="text" id="fieldCode" required placeholder="Contoh: KOM-001" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 uppercase" />
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">Kode Aset *</label>
+            <input type="text" id="fieldCode" required placeholder="Contoh: KOM-001" class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 uppercase font-mono" />
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama / Label Perangkat *</label>
-            <input type="text" id="fieldName" required placeholder="Contoh: PC Admin 01 / Panel Server Lt.2" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">Nama / Label Perangkat *</label>
+            <input type="text" id="fieldName" required placeholder="Contoh: PC Admin 01 / Panel Server Lt.2" class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500" />
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Status Operasional Unit *</label>
-            <select id="fieldStatus" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">Status Operasional Unit *</label>
+            <select id="fieldStatus" required class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500">
               <option value="Normal">Normal</option>
               <option value="Standby">Standby</option>
               <option value="Rusak">Rusak</option>
@@ -224,79 +236,79 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Lokasi / Ruangan *</label>
-            <input type="text" id="fieldLocation" required placeholder="Contoh: Ruang Server Lt. 2" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">Lokasi / Ruangan *</label>
+            <input type="text" id="fieldLocation" required placeholder="Contoh: Ruang Server Lt. 2" class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500" />
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">PIC / Pengguna</label>
-            <input type="text" id="fieldPic" placeholder="Contoh: Budi / Tim IT" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">PIC / Pengguna</label>
+            <input type="text" id="fieldPic" placeholder="Contoh: Budi / Tim IT" class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500" />
           </div>
         </div>
 
         <!-- Section Dinamis: Khusus KOMPUTER -->
-        <div id="sectionKomputer" class="hidden space-y-4 pt-3 border-t border-slate-200">
+        <div id="sectionKomputer" class="hidden space-y-5 pt-4 border-t border-slate-200">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Terhubung ke Monitor (Bisa pilih lebih dari satu)</label>
-            <div id="monitorChecklist" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto p-2.5 bg-slate-50 rounded-lg border border-slate-200"></div>
+            <label class="block text-sm font-bold text-slate-700 mb-2">Terhubung ke Monitor (Bisa pilih lebih dari satu)</label>
+            <div id="monitorChecklist" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-48 overflow-y-auto p-3 bg-slate-50 rounded-xl border border-slate-200"></div>
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Terhubung ke Printer (Bisa pilih lebih dari satu)</label>
-            <div id="printerChecklist" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto p-2.5 bg-slate-50 rounded-lg border border-slate-200"></div>
+            <label class="block text-sm font-bold text-slate-700 mb-2">Terhubung ke Printer (Bisa pilih lebih dari satu)</label>
+            <div id="printerChecklist" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-48 overflow-y-auto p-3 bg-slate-50 rounded-xl border border-slate-200"></div>
           </div>
         </div>
 
-        <!-- Section Dinamis: Khusus PANEL (Mendukung banyak Switch, Komputer, UPS, Lainnya + Komponen Manual) -->
-        <div id="sectionPanel" class="hidden space-y-4 pt-3 border-t border-slate-200">
+        <!-- Section Dinamis: Khusus PANEL -->
+        <div id="sectionPanel" class="hidden space-y-5 pt-4 border-t border-slate-200">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Perangkat Inventaris di Dalam Panel</label>
-            <p class="text-[11px] text-slate-500 mb-1.5">Centang seluruh perangkat yang terpasang di dalam panel ini (bisa beberapa Switch, Komputer, UPS, maupun perangkat Lainnya sekaligus).</p>
-            <div id="panelDevicesChecklist" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto p-2.5 bg-slate-50 rounded-lg border border-slate-200"></div>
+            <label class="block text-sm font-bold text-slate-700 mb-1">Perangkat Inventaris di Dalam Panel</label>
+            <p class="text-xs sm:text-sm text-slate-500 mb-2.5">Centang seluruh perangkat yang terpasang di dalam panel ini (bisa beberapa Switch, Komputer, UPS, maupun perangkat Lainnya sekaligus).</p>
+            <div id="panelDevicesChecklist" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-56 overflow-y-auto p-3 bg-slate-50 rounded-xl border border-slate-200"></div>
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Komponen Tambahan di Dalam Panel (MCB, Router ISP, Patch Panel, dll.)</label>
-            <div class="flex gap-2">
-              <input type="text" id="manualItemInput" onkeydown="if(event.key==='Enter'){event.preventDefault();addManualItem();}" placeholder="Ketik item lalu klik Tambah..." class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
-              <button type="button" onclick="addManualItem()" class="px-3.5 py-2 text-xs font-semibold bg-slate-800 text-white rounded-lg hover:bg-slate-900">Tambah</button>
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">Komponen Tambahan di Dalam Panel (MCB, Router ISP, Patch Panel, dll.)</label>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input type="text" id="manualItemInput" onkeydown="if(event.key==='Enter'){event.preventDefault();addManualItem();}" placeholder="Ketik item lalu klik Tambah..." class="flex-1 min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500" />
+              <button type="button" onclick="addManualItem()" class="min-h-[46px] px-5 py-2.5 text-sm font-bold bg-slate-800 text-white rounded-xl hover:bg-slate-900 shrink-0">Tambah Item</button>
             </div>
-            <div id="manualItemsTags" class="flex flex-wrap gap-1.5 mt-2"></div>
+            <div id="manualItemsTags" class="flex flex-wrap gap-2 mt-2.5"></div>
           </div>
         </div>
 
         <!-- Section Dinamis: Status UPS (untuk KOMPUTER & PANEL) -->
-        <div id="sectionUps" class="hidden space-y-4 pt-3 border-t border-slate-200">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div id="sectionUps" class="hidden space-y-4 pt-4 border-t border-slate-200">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
             <div>
-              <label id="upsStatusLabel" class="block text-xs font-semibold text-slate-700 mb-1">Status UPS</label>
-              <select id="fieldUpsStatus" onchange="onUpsStatusChange()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></select>
+              <label id="upsStatusLabel" class="block text-sm font-bold text-slate-700 mb-1.5">Status UPS</label>
+              <select id="fieldUpsStatus" onchange="onUpsStatusChange()" class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500"></select>
             </div>
 
             <div id="upsUnitWrapper">
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Unit UPS Terhubung</label>
-              <select id="fieldUpsId" onchange="onUpsUnitSelected()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></select>
+              <label class="block text-sm font-bold text-slate-700 mb-1.5">Pilih Unit UPS Terhubung</label>
+              <select id="fieldUpsId" onchange="onUpsUnitSelected()" class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500"></select>
             </div>
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Tambahan</label>
-          <textarea id="fieldNotes" rows="2" placeholder="Keterangan kabel, jalur listrik, atau kendala..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></textarea>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">Catatan Tambahan</label>
+          <textarea id="fieldNotes" rows="2" placeholder="Keterangan kabel, jalur listrik, atau kendala..." class="w-full px-3.5 py-2.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500"></textarea>
         </div>
 
-        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
-          <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50">Batal</button>
-          <button type="submit" id="submitBtn" class="px-5 py-2 text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 shadow-sm">Simpan Perangkat</button>
+        <div class="pt-4 border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-3">
+          <button type="button" onclick="closeModal()" class="min-h-[48px] px-5 py-2.5 text-base font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50">Batal</button>
+          <button type="submit" id="submitBtn" class="min-h-[48px] px-6 py-2.5 text-base font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-sm">Simpan Perangkat</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs sm:text-sm px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
+  <div id="toast" class="hidden fixed bottom-5 left-4 right-4 sm:left-auto sm:right-6 z-50 bg-slate-900 text-white text-sm sm:text-base font-medium px-5 py-3.5 rounded-2xl shadow-xl flex items-center justify-center sm:justify-start gap-2.5">
     <span id="toastText"></span>
   </div>
 
@@ -341,14 +353,14 @@
       const bannerDetail = document.getElementById('errorBannerDetail');
 
       if (state === 'loading') {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0';
         text.textContent = 'Menyinkronkan...';
       } else if (state === 'connected') {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0';
         text.textContent = 'Supabase Terhubung';
         banner.classList.add('hidden');
       } else {
-        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0';
         text.textContent = 'Koneksi Gagal';
         bannerDetail.textContent = detail;
         banner.classList.remove('hidden');
@@ -367,15 +379,16 @@
         setBackendState('connected');
         updateStats();
         renderCategoryTabs();
-        renderTable();
+        renderViews();
       } catch (err) {
         setBackendState('error', err.message);
+        const errMsg = `Gagal memuat data dari server: ${escapeHtml(err.message)}`;
         document.getElementById('tableBody').innerHTML = `
           <tr>
-            <td colspan="7" class="py-12 text-center text-rose-600 text-sm">
-              Gagal memuat data dari server: ${escapeHtml(err.message)}
-            </td>
+            <td colspan="7" class="py-16 text-center text-rose-600 text-base">${errMsg}</td>
           </tr>`;
+        document.getElementById('mobileCardsContainer').innerHTML = `
+          <div class="bg-white rounded-2xl border border-rose-200 p-6 text-center text-rose-600 text-base">${errMsg}</div>`;
       }
     }
 
@@ -399,7 +412,7 @@
       if (activeEl) {
         activeEl.classList.add('ring-2', 'ring-indigo-500', 'bg-indigo-50/40');
       }
-      renderTable();
+      renderViews();
     }
 
     function updateStats() {
@@ -434,15 +447,15 @@
         const active = activeCategory === cat;
         return `
           <button
-            onclick="activeCategory='${cat}'; renderCategoryTabs(); renderTable();"
-            class="px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
+            onclick="activeCategory='${cat}'; renderCategoryTabs(); renderViews();"
+            class="min-h-[42px] px-3.5 lg:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 shrink-0 ${
               active
-                ? 'bg-indigo-600 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }"
           >
             <span>${cat}</span>
-            <span class="px-1.5 py-0.2 rounded-full text-[11px] ${active ? 'bg-indigo-500 text-white' : 'bg-white text-slate-600'}">${count}</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold ${active ? 'bg-indigo-500 text-white' : 'bg-white text-slate-700'}">${count}</span>
           </button>
         `;
       }).join('');
@@ -460,41 +473,38 @@
     function buildRelationBadges(device) {
       const badges = [];
 
-      // 1. Jika Komputer: tampilkan Monitor & Printer yang terhubung
       if (device.category === 'Komputer') {
         (device.connected_monitors || []).forEach((id) => {
           const label = getDeviceLabelById(id);
           if (label) {
-            badges.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs bg-sky-50 text-sky-700 border border-sky-200">Monitor: ${escapeHtml(label)}</span>`);
+            badges.push(`<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-sky-50 text-sky-800 border border-sky-200">Monitor: ${escapeHtml(label)}</span>`);
           }
         });
         (device.connected_printers || []).forEach((id) => {
           const label = getDeviceLabelById(id);
           if (label) {
-            badges.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs bg-purple-50 text-purple-700 border border-purple-200">Printer: ${escapeHtml(label)}</span>`);
+            badges.push(`<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-purple-50 text-purple-800 border border-purple-200">Printer: ${escapeHtml(label)}</span>`);
           }
         });
       }
 
-      // 2. Jika Panel: tampilkan seluruh perangkat aset di dalamnya (Switch, Komputer, UPS, Lainnya) & komponen manual
       if (device.category === 'Panel') {
         (device.panel_devices || []).forEach((id) => {
           const inner = getDeviceById(id);
           if (inner) {
-            badges.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs bg-indigo-50 text-indigo-700 border border-indigo-200">${escapeHtml(inner.category)}: ${escapeHtml(inner.code)} (${escapeHtml(inner.name)})</span>`);
+            badges.push(`<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-indigo-50 text-indigo-800 border border-indigo-200">${escapeHtml(inner.category)}: ${escapeHtml(inner.code)} (${escapeHtml(inner.name)})</span>`);
           }
         });
         (device.panel_manual_items || []).forEach((item) => {
-          badges.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs bg-slate-100 text-slate-700 border border-slate-200">${escapeHtml(item)}</span>`);
+          badges.push(`<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-800 border border-slate-200">${escapeHtml(item)}</span>`);
         });
       }
 
-      // 3. Relasi balik otomatis untuk Monitor & Printer
       if (device.category === 'Monitor') {
         devices
           .filter((d) => d.category === 'Komputer' && (d.connected_monitors || []).includes(device.id))
           .forEach((pc) => {
-            badges.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs bg-emerald-50 text-emerald-700 border border-emerald-200">Dipakai: ${escapeHtml(pc.code)} (${escapeHtml(pc.name)})</span>`);
+            badges.push(`<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">Dipakai: ${escapeHtml(pc.code)} (${escapeHtml(pc.name)})</span>`);
           });
       }
 
@@ -502,65 +512,62 @@
         devices
           .filter((d) => d.category === 'Komputer' && (d.connected_printers || []).includes(device.id))
           .forEach((pc) => {
-            badges.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs bg-emerald-50 text-emerald-700 border border-emerald-200">Dipakai: ${escapeHtml(pc.code)} (${escapeHtml(pc.name)})</span>`);
+            badges.push(`<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">Dipakai: ${escapeHtml(pc.code)} (${escapeHtml(pc.name)})</span>`);
           });
       }
 
-      // 4. Relasi balik otomatis untuk UPS (Komputer/Panel mana yang di-backup)
       if (device.category === 'UPS') {
         devices
           .filter((d) => (d.category === 'Komputer' || d.category === 'Panel') && d.ups_id === device.id)
           .forEach((host) => {
-            badges.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs bg-amber-50 text-amber-800 border border-amber-200">Backup: ${escapeHtml(host.code)} (${escapeHtml(host.name)})</span>`);
+            badges.push(`<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-amber-50 text-amber-900 border border-amber-200">Backup: ${escapeHtml(host.code)} (${escapeHtml(host.name)})</span>`);
           });
       }
 
-      // 5. Relasi balik otomatis jika perangkat (Switch, Komputer, UPS, Lainnya) berada di dalam Panel
       if (device.category !== 'Panel') {
         devices
           .filter((d) => d.category === 'Panel' && (d.panel_devices || []).includes(device.id))
           .forEach((pnl) => {
-            badges.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs bg-indigo-50 text-indigo-700 border border-indigo-200">Di dalam: ${escapeHtml(pnl.code)} (${escapeHtml(pnl.name)})</span>`);
+            badges.push(`<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium bg-indigo-50 text-indigo-800 border border-indigo-200">Di dalam: ${escapeHtml(pnl.code)} (${escapeHtml(pnl.name)})</span>`);
           });
       }
 
       if (badges.length === 0) {
-        return `<span class="text-xs text-slate-400 italic">Belum ada relasi</span>`;
+        return `<span class="text-sm text-slate-400 italic">Belum ada relasi</span>`;
       }
 
-      return `<div class="flex flex-wrap gap-1">${badges.join('')}</div>`;
+      return `<div class="flex flex-wrap gap-1.5">${badges.join('')}</div>`;
     }
 
     function buildUpsBadge(device) {
       if (device.category !== 'Komputer' && device.category !== 'Panel') {
-        return `<span class="text-xs text-slate-400">—</span>`;
+        return `<span class="text-sm text-slate-400">—</span>`;
       }
 
       const upsLabel = device.ups_id ? getDeviceLabelById(device.ups_id) : '';
       const status = device.ups_status || (device.category === 'Panel' ? 'Belum Ada UPS' : 'Belum Isi UPS');
 
-      let badgeClass = 'bg-orange-50 text-orange-700 border-orange-200';
+      let badgeClass = 'bg-orange-50 text-orange-800 border-orange-200 font-medium';
       if (status.includes('Normal')) {
-        badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        badgeClass = 'bg-emerald-50 text-emerald-800 border-emerald-200 font-medium';
       } else if (status === 'UPS Rusak') {
-        badgeClass = 'bg-rose-50 text-rose-700 border-rose-200 font-semibold';
+        badgeClass = 'bg-rose-50 text-rose-800 border-rose-200 font-bold';
       }
 
       return `
         <div class="space-y-1">
-          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs border ${badgeClass}">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm border ${badgeClass}">
             ${escapeHtml(status)}
           </span>
-          ${upsLabel ? `<div class="text-[11px] text-slate-500">Unit: ${escapeHtml(upsLabel)}</div>` : ''}
+          ${upsLabel ? `<div class="text-xs sm:text-sm text-slate-600">Unit: ${escapeHtml(upsLabel)}</div>` : ''}
         </div>
       `;
     }
 
-    function renderTable() {
-      const tbody = document.getElementById('tableBody');
+    function getFilteredDevices() {
       const query = document.getElementById('searchInput').value.trim().toLowerCase();
 
-      const filtered = devices.filter((d) => {
+      return devices.filter((d) => {
         if (activeCategory !== 'Semua' && d.category !== activeCategory) return false;
 
         if (quickFilter === 'NORMAL' && d.status !== 'Normal') return false;
@@ -602,58 +609,145 @@
 
         return haystack.includes(query);
       });
+    }
+
+    function renderViews() {
+      const tbody = document.getElementById('tableBody');
+      const mobileContainer = document.getElementById('mobileCardsContainer');
+      const filtered = getFilteredDevices();
 
       if (filtered.length === 0) {
+        const emptyText = 'Tidak ada perangkat yang sesuai dengan filter atau pencarian.';
         tbody.innerHTML = `
           <tr>
-            <td colspan="7" class="py-12 text-center text-slate-400 text-sm">
-              Tidak ada perangkat yang sesuai dengan filter atau pencarian.
-            </td>
+            <td colspan="7" class="py-16 text-center text-slate-400 text-base">${emptyText}</td>
           </tr>
+        `;
+        mobileContainer.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400 text-base">${emptyText}</div>
         `;
         return;
       }
 
-      tbody.innerHTML = filtered
+      // 1. Render Kartu Mobile (HP)
+      mobileContainer.innerHTML = filtered
         .map((d) => {
-          let statusBadge = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-          if (d.status === 'Standby') statusBadge = 'bg-amber-50 text-amber-700 border-amber-200';
-          if (d.status === 'Rusak') statusBadge = 'bg-rose-50 text-rose-700 border-rose-200 font-semibold';
+          let statusBadge = 'bg-emerald-50 text-emerald-800 border-emerald-200 font-semibold';
+          if (d.status === 'Standby') statusBadge = 'bg-amber-50 text-amber-800 border-amber-200 font-semibold';
+          if (d.status === 'Rusak') statusBadge = 'bg-rose-50 text-rose-800 border-rose-200 font-bold';
+
+          const showUpsBlock = d.category === 'Komputer' || d.category === 'Panel';
 
           return `
-            <tr class="hover:bg-slate-50/80 transition align-top">
-              <td class="py-3.5 px-4">
-                <div class="font-mono text-xs font-bold text-indigo-600">${escapeHtml(d.code)}</div>
-                <div class="font-semibold text-slate-900 mt-0.5">${escapeHtml(d.name)}</div>
-                ${d.notes ? `<div class="text-xs text-slate-500 mt-1 line-clamp-2">${escapeHtml(d.notes)}</div>` : ''}
+            <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5">
+              <!-- Baris Atas: Kode, Kategori & Status -->
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-sm font-extrabold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200">
+                    ${escapeHtml(d.code)}
+                  </span>
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                    ${escapeHtml(d.category)}
+                  </span>
+                </div>
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm border ${statusBadge}">
+                  ${escapeHtml(d.status)}
+                </span>
+              </div>
+
+              <!-- Nama Perangkat -->
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900 leading-snug">${escapeHtml(d.name)}</h3>
+                ${d.notes ? `<p class="text-sm text-slate-600 mt-1 leading-relaxed">${escapeHtml(d.notes)}</p>` : ''}
+              </div>
+
+              <!-- Lokasi & PIC -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200/80 text-sm">
+                <div class="flex items-center gap-2 text-slate-700">
+                  <i data-lucide="map-pin" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                  <span class="font-semibold">${escapeHtml(d.location)}</span>
+                </div>
+                <div class="flex items-center gap-2 text-slate-600">
+                  <i data-lucide="user" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                  <span>PIC: <strong class="text-slate-800">${escapeHtml(d.pic || '-')}</strong></span>
+                </div>
+              </div>
+
+              <!-- Status UPS (Khusus Komputer & Panel) -->
+              ${
+                showUpsBlock
+                  ? `<div class="pt-1">
+                      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Status UPS</p>
+                      ${buildUpsBadge(d)}
+                    </div>`
+                  : ''
+              }
+
+              <!-- Koneksi & Isi Perangkat -->
+              <div class="pt-1">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Koneksi & Isi Perangkat</p>
+                ${buildRelationBadges(d)}
+              </div>
+
+              <!-- Tombol Aksi Besar Ramah Jempol -->
+              <div class="pt-3 border-t border-slate-200 grid grid-cols-2 gap-3">
+                <button onclick="openModal('${d.id}')" class="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                  <span>Edit</span>
+                </button>
+                <button onclick="deleteDevice('${d.id}')" class="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  <span>Hapus</span>
+                </button>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+
+      // 2. Render Tabel Desktop / Layar Besar
+      tbody.innerHTML = filtered
+        .map((d) => {
+          let statusBadge = 'bg-emerald-50 text-emerald-800 border-emerald-200 font-semibold';
+          if (d.status === 'Standby') statusBadge = 'bg-amber-50 text-amber-800 border-amber-200 font-semibold';
+          if (d.status === 'Rusak') statusBadge = 'bg-rose-50 text-rose-800 border-rose-200 font-bold';
+
+          return `
+            <tr class="hover:bg-slate-50/90 transition align-top">
+              <td class="py-4 px-6">
+                <div class="font-mono text-sm font-extrabold text-indigo-600">${escapeHtml(d.code)}</div>
+                <div class="text-base xl:text-lg font-bold text-slate-900 mt-0.5 leading-snug">${escapeHtml(d.name)}</div>
+                ${d.notes ? `<div class="text-sm text-slate-500 mt-1.5 leading-relaxed">${escapeHtml(d.notes)}</div>` : ''}
               </td>
-              <td class="py-3.5 px-4">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+              <td class="py-4 px-5">
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                   ${escapeHtml(d.category)}
                 </span>
               </td>
-              <td class="py-3.5 px-4">
-                <div class="text-slate-800 font-medium">${escapeHtml(d.location)}</div>
-                <div class="text-xs text-slate-500 mt-0.5">PIC: ${escapeHtml(d.pic || '-')}</div>
+              <td class="py-4 px-5">
+                <div class="text-base text-slate-900 font-semibold">${escapeHtml(d.location)}</div>
+                <div class="text-sm text-slate-500 mt-1">PIC: ${escapeHtml(d.pic || '-')}</div>
               </td>
-              <td class="py-3.5 px-4 max-w-xs">
+              <td class="py-4 px-5">
                 ${buildRelationBadges(d)}
               </td>
-              <td class="py-3.5 px-4">
+              <td class="py-4 px-5">
                 ${buildUpsBadge(d)}
               </td>
-              <td class="py-3.5 px-4">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs border ${statusBadge}">
+              <td class="py-4 px-5">
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm border ${statusBadge}">
                   ${escapeHtml(d.status)}
                 </span>
               </td>
-              <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                <button onclick="openModal('${d.id}')" class="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition" title="Edit">
-                  <i data-lucide="pencil" class="w-4 h-4"></i>
-                </button>
-                <button onclick="deleteDevice('${d.id}')" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Hapus">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
-                </button>
+              <td class="py-4 px-6 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  <button onclick="openModal('${d.id}')" class="p-2.5 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl border border-transparent hover:border-indigo-200 transition" title="Edit">
+                    <i data-lucide="pencil" class="w-5 h-5"></i>
+                  </button>
+                  <button onclick="deleteDevice('${d.id}')" class="p-2.5 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-xl border border-transparent hover:border-rose-200 transition" title="Hapus">
+                    <i data-lucide="trash-2" class="w-5 h-5"></i>
+                  </button>
+                </div>
               </td>
             </tr>
           `;
@@ -676,19 +770,19 @@
     function renderChecklist(containerId, items, selectedIds, showCategoryTag = false) {
       const container = document.getElementById(containerId);
       if (items.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-400 italic col-span-2">Belum ada data perangkat yang tersedia.</p>`;
+        container.innerHTML = `<p class="text-sm text-slate-400 italic col-span-2 py-2">Belum ada data perangkat yang tersedia.</p>`;
         return;
       }
       container.innerHTML = items
         .map((item) => {
           const checked = selectedIds.includes(item.id) ? 'checked' : '';
           const tag = showCategoryTag
-            ? `<span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200 shrink-0">${escapeHtml(item.category)}</span>`
+            ? `<span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 shrink-0">${escapeHtml(item.category)}</span>`
             : '';
           return `
-            <label class="flex items-center justify-between gap-2 text-xs text-slate-700 bg-white px-2.5 py-1.5 rounded border border-slate-200 cursor-pointer hover:border-indigo-300">
-              <span class="flex items-center gap-2 min-w-0">
-                <input type="checkbox" value="${item.id}" ${checked} class="rounded text-indigo-600 focus:ring-indigo-500 shrink-0" />
+            <label class="min-h-[44px] flex items-center justify-between gap-2 text-sm text-slate-800 bg-white px-3 py-2 rounded-xl border border-slate-200 cursor-pointer hover:border-indigo-400">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <input type="checkbox" value="${item.id}" ${checked} class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 shrink-0" />
                 <span class="truncate"><strong class="font-mono">${escapeHtml(item.code)}</strong> — ${escapeHtml(item.name)}</span>
               </span>
               ${tag}
@@ -703,9 +797,9 @@
       container.innerHTML = tempManualItems
         .map(
           (item, idx) => `
-          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200">
             ${escapeHtml(item)}
-            <button type="button" onclick="removeManualItem(${idx})" class="hover:text-rose-600">&times;</button>
+            <button type="button" onclick="removeManualItem(${idx})" class="text-indigo-500 hover:text-rose-600 text-base leading-none px-1">&times;</button>
           </span>
         `
         )
