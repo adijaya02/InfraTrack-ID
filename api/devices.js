@@ -1,7 +1,7 @@
 const { supabase } = require('./lib/supabase');
 
 const VALID_CATEGORIES = ['Komputer', 'Monitor', 'Printer', 'UPS', 'Panel', 'Switch', 'Lainnya'];
-const VALID_STATUSES = ['Normal', 'Standby', 'Rusak'];
+const VALID_STATUSES = ['Normal', 'Standby', 'Service', 'Rusak', 'Disposal'];
 
 function uniqueStrings(arr) {
   if (!Array.isArray(arr)) return [];
@@ -12,9 +12,10 @@ function buildDevicePayload(body) {
   const category = VALID_CATEGORIES.includes(body.category) ? body.category : 'Lainnya';
   const status = VALID_STATUSES.includes(body.status) ? body.status : 'Normal';
   const isUpsHost = category === 'Komputer' || category === 'Panel';
+  const rawCode = String(body.code || '').trim().toUpperCase();
 
   return {
-    code: String(body.code || '').trim().toUpperCase(),
+    code: rawCode && rawCode !== '-' ? rawCode : null,
     name: String(body.name || '').trim(),
     category,
     location: String(body.location || '').trim(),
@@ -101,6 +102,7 @@ async function fetchAllHydratedDevices() {
 
     return {
       ...dev,
+      code: dev.code || '',
       connected_monitors: devPeripherals
         .filter((p) => p.relation_type === 'Monitor')
         .map((p) => p.peripheral_id),
@@ -142,7 +144,7 @@ module.exports = async function handler(req, res) {
         // Tahap A: Insert semua perangkat tanpa relasi dulu agar UUID baru terbentuk
         for (const item of body.devices) {
           const payload = buildDevicePayload(item);
-          if (!payload.code || !payload.name || !payload.location) continue;
+          if (!payload.name || !payload.location) continue;
           payload.ups_id = null;
 
           const { data: inserted, error } = await supabase
@@ -180,8 +182,8 @@ module.exports = async function handler(req, res) {
 
       // Mode Tambah 1 Perangkat Baru
       const payload = buildDevicePayload(body);
-      if (!payload.code || !payload.name || !payload.location) {
-        return res.status(400).json({ ok: false, error: 'Kode, nama, dan lokasi perangkat wajib diisi.' });
+      if (!payload.name || !payload.location) {
+        return res.status(400).json({ ok: false, error: 'Nama dan lokasi perangkat wajib diisi.' });
       }
 
       const { data: created, error } = await supabase
@@ -193,6 +195,12 @@ module.exports = async function handler(req, res) {
       if (error) {
         if (error.code === '23505') {
           return res.status(409).json({ ok: false, error: `Kode perangkat "${payload.code}" sudah terdaftar.` });
+        }
+        if (error.code === '23502') {
+          return res.status(400).json({
+            ok: false,
+            error: 'Kolom code di database masih wajib diisi. Jalankan SQL: ALTER TABLE devices ALTER COLUMN code DROP NOT NULL;'
+          });
         }
         throw error;
       }
@@ -209,8 +217,8 @@ module.exports = async function handler(req, res) {
       }
 
       const payload = buildDevicePayload(body);
-      if (!payload.code || !payload.name || !payload.location) {
-        return res.status(400).json({ ok: false, error: 'Kode, nama, dan lokasi perangkat wajib diisi.' });
+      if (!payload.name || !payload.location) {
+        return res.status(400).json({ ok: false, error: 'Nama dan lokasi perangkat wajib diisi.' });
       }
 
       const { data: updated, error } = await supabase
@@ -223,6 +231,12 @@ module.exports = async function handler(req, res) {
       if (error) {
         if (error.code === '23505') {
           return res.status(409).json({ ok: false, error: `Kode perangkat "${payload.code}" sudah digunakan perangkat lain.` });
+        }
+        if (error.code === '23502') {
+          return res.status(400).json({
+            ok: false,
+            error: 'Kolom code di database masih wajib diisi. Jalankan SQL: ALTER TABLE devices ALTER COLUMN code DROP NOT NULL;'
+          });
         }
         throw error;
       }
