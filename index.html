@@ -85,7 +85,7 @@
       <button onclick="fetchDevices()" class="min-h-[42px] px-4 py-2 bg-rose-600 text-white text-sm font-semibold rounded-xl hover:bg-rose-700 shrink-0">Coba Lagi</button>
     </div>
 
-    <!-- Kotak Statistik Interaktif (Klik kotak untuk langsung menampilkan datanya) -->
+    <!-- Kotak Statistik Interaktif -->
     <section class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3 sm:gap-4">
       <button onclick="applyStatShortcut('ONLY_KOMPUTER')" id="card-ONLY_KOMPUTER" class="stat-card text-left bg-white p-4 rounded-2xl border border-slate-200 hover:border-sky-400 transition shadow-sm">
         <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold gap-1">
@@ -393,16 +393,32 @@
         </div>
 
         <!-- Section Dinamis: Status UPS (untuk KOMPUTER & PANEL) -->
-        <div id="sectionUps" class="hidden space-y-4 pt-4 border-t border-slate-200">
+        <div id="sectionUps" class="hidden space-y-3 pt-4 border-t border-slate-200">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
             <div>
               <label id="upsStatusLabel" class="block text-sm font-bold text-slate-700 mb-1.5">Status UPS</label>
               <select id="fieldUpsStatus" onchange="onUpsStatusChange()" class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500"></select>
             </div>
 
-            <div id="upsUnitWrapper">
-              <label class="block text-sm font-bold text-slate-700 mb-1.5">Pilih Kode Aset UPS Terhubung</label>
+            <div id="upsUnitWrapper" class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="block text-sm font-bold text-slate-700">Pilih Kode Aset UPS</label>
+                <button type="button" id="toggleAllUpsBtn" onclick="toggleShowAllUps()" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 underline">
+                  Tampilkan Semua
+                </button>
+              </div>
               <select id="fieldUpsId" onchange="onUpsUnitSelected()" class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500"></select>
+              <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input
+                  type="text"
+                  id="searchUpsSelectInput"
+                  oninput="filterUpsSelectOptions()"
+                  placeholder="Cari kode/nama UPS (misal: UPS001)..."
+                  class="w-full min-h-[40px] pl-9 pr-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+              <p id="upsFilterHint" class="text-xs text-slate-500"></p>
             </div>
           </div>
         </div>
@@ -454,9 +470,11 @@
     let devices = [];
     let mainTab = 'UTAMA';
     let subCategory = 'Semua';
-    let quickFilter = 'ALL'; // 'ALL' | 'NO_UPS' | 'UPS_BROKEN' | 'RUSAK' | 'UNASSIGNED' | 'LOAN_SPARE'
+    let quickFilter = 'ALL';
     let tempManualItems = [];
     let currentEditingDevice = null;
+    let showAllUpsOptions = false;
+    let upsSelectCandidates = [];
 
     function escapeHtml(str) {
       return String(str || '')
@@ -1419,9 +1437,6 @@
       lucide.createIcons();
     }
 
-    // =========================================================
-    // QUICK STATUS UPDATE & PENGEMBALIAN PINJAMAN/SPARE + LOG
-    // =========================================================
     async function quickUpdateStatus(deviceId, newStatus) {
       const device = getDeviceById(deviceId);
       if (!device) return;
@@ -1505,9 +1520,6 @@
       }
     }
 
-    // =========================================================
-    // DETAIL DRILL-DOWN MODAL + RIWAYAT LOG OTOMATIS
-    // =========================================================
     function renderDetailSubCard(item, relationBadge = '') {
       const hasCode = Boolean(item.code && item.code !== '-');
       return `
@@ -1809,7 +1821,7 @@
     }
 
     // =========================================================
-    // FORM TAMBAH & EDIT PERANGKAT + DETEKSI KODE ASET
+    // FORM TAMBAH & EDIT PERANGKAT + FILTER UPS
     // =========================================================
     function onLoanTypeChange() {
       const loanType = document.getElementById('fieldLoanType').value;
@@ -1918,19 +1930,86 @@
       renderManualItemsTags();
     }
 
-    function populateUpsSelect(selectedUpsId = '') {
-      const upsList = devices.filter(
-        (d) => d.category === 'UPS' && (d.status !== 'Disposal' || d.id === selectedUpsId)
-      );
+    function getUpsUsageCount(upsId, excludeDeviceId = null) {
+      return devices.filter(
+        (d) =>
+          d.id !== excludeDeviceId &&
+          PRIMARY_CATEGORIES.includes(d.category) &&
+          d.status !== 'Disposal' &&
+          d.ups_id === upsId
+      ).length;
+    }
+
+    function toggleShowAllUps() {
+      showAllUpsOptions = !showAllUpsOptions;
+      const currentSelected = document.getElementById('fieldUpsId').value;
+      const searchInput = document.getElementById('searchUpsSelectInput');
+      if (searchInput) searchInput.value = '';
+      populateUpsSelect(currentSelected, currentEditingDevice?.id || null);
+    }
+
+    function renderUpsSelectOptions(list, selectedUpsId = '') {
       const select = document.getElementById('fieldUpsId');
       select.innerHTML =
         `<option value="">-- Tanpa Referensi Kode UPS --</option>` +
-        upsList
-          .map(
-            (u) =>
-              `<option value="${u.id}" ${u.id === selectedUpsId ? 'selected' : ''}>[${escapeHtml(u.code || 'UPS')}] ${escapeHtml(u.name)} — ${escapeHtml(getStatusLabel(u.status))}</option>`
-          )
+        list
+          .map((u) => {
+            const usage = getUpsUsageCount(u.id, currentEditingDevice?.id || null);
+            const usageText = usage > 0 ? ` • Dipakai ${usage} unit` : ' • Kosong';
+            return `<option value="${u.id}" ${u.id === selectedUpsId ? 'selected' : ''}>[${escapeHtml(u.code || 'UPS')}] ${escapeHtml(u.name)}${usageText}</option>`;
+          })
           .join('');
+    }
+
+    function filterUpsSelectOptions() {
+      const q = String(document.getElementById('searchUpsSelectInput')?.value || '')
+        .trim()
+        .toLowerCase();
+      const currentSelected = document.getElementById('fieldUpsId').value;
+
+      const matched = !q
+        ? upsSelectCandidates
+        : upsSelectCandidates.filter((u) => {
+            const text = `${u.code || ''} ${u.name || ''} ${u.location || ''}`.toLowerCase();
+            return text.includes(q) || u.id === currentSelected;
+          });
+
+      renderUpsSelectOptions(matched, currentSelected);
+    }
+
+    function populateUpsSelect(selectedUpsId = '', excludeDeviceId = null) {
+      const allUps = devices.filter(
+        (d) => d.category === 'UPS' && (d.status !== 'Disposal' || d.id === selectedUpsId)
+      );
+
+      upsSelectCandidates = showAllUpsOptions
+        ? allUps
+        : allUps.filter((u) => {
+            const usage = getUpsUsageCount(u.id, excludeDeviceId);
+            return u.id === selectedUpsId || usage === 0;
+          });
+
+      renderUpsSelectOptions(upsSelectCandidates, selectedUpsId);
+
+      const hiddenCount = allUps.length - upsSelectCandidates.length;
+      const toggleBtn = document.getElementById('toggleAllUpsBtn');
+      const hintEl = document.getElementById('upsFilterHint');
+
+      if (toggleBtn) {
+        toggleBtn.textContent = showAllUpsOptions
+          ? 'Sembunyikan Terhubung'
+          : `Tampilkan Semua (${allUps.length})`;
+      }
+
+      if (hintEl) {
+        if (showAllUpsOptions) {
+          hintEl.textContent = `Menampilkan seluruh ${allUps.length} UPS. Gunakan kolom cari di atas untuk memilih UPS yang dipakai 2 perangkat.`;
+        } else if (hiddenCount > 0) {
+          hintEl.textContent = `${hiddenCount} UPS yang sudah terhubung disembunyikan. Klik "Tampilkan Semua" bila 1 UPS membackup 2 perangkat.`;
+        } else {
+          hintEl.textContent = 'Menampilkan UPS yang belum terhubung ke perangkat utama.';
+        }
+      }
     }
 
     function onUpsUnitSelected() {
@@ -2063,7 +2142,7 @@
           `;
         }
 
-        populateUpsSelect(editingDevice?.ups_id || '');
+        populateUpsSelect(editingDevice?.ups_id || '', editingDevice?.id || null);
         if (editingDevice?.ups_status) {
           upsSelect.value = normalizeUpsStatus(editingDevice.ups_status, cat);
         }
@@ -2076,6 +2155,9 @@
       const form = document.getElementById('deviceForm');
       form.reset();
       tempManualItems = [];
+      showAllUpsOptions = false;
+      const upsSearchEl = document.getElementById('searchUpsSelectInput');
+      if (upsSearchEl) upsSearchEl.value = '';
 
       currentEditingDevice = deviceId ? getDeviceById(deviceId) : null;
       document.getElementById('autoCategoryHint').textContent =
