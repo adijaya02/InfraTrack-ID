@@ -200,7 +200,7 @@
     </section>
   </main>
 
-  <!-- MODAL DETAIL PERANGKAT (Berlaku untuk SEMUA Kategori Perangkat) -->
+  <!-- MODAL DETAIL PERANGKAT -->
   <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-6 overflow-y-auto">
     <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden max-h-[94vh] flex flex-col">
       <!-- Header Detail dengan Kode Aset Menonjol -->
@@ -213,8 +213,10 @@
             </button>
             <span id="detailCategory" class="px-3 py-1 rounded-xl text-xs sm:text-sm font-bold bg-slate-200/90 text-slate-800"></span>
             <span id="detailStatusBadge"></span>
+            <span id="detailLoanBadge"></span>
           </div>
           <h2 id="detailName" class="text-xl sm:text-2xl font-extrabold text-slate-900"></h2>
+          <p id="detailLoanOriginText" class="hidden text-xs sm:text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl inline-block"></p>
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-slate-600">
             <span class="inline-flex items-center gap-1.5"><i data-lucide="map-pin" class="w-4 h-4 text-slate-400"></i> <strong id="detailLocation" class="text-slate-800"></strong></span>
             <span class="inline-flex items-center gap-1.5"><i data-lucide="user" class="w-4 h-4 text-slate-400"></i> PIC: <strong id="detailPic" class="text-slate-800"></strong></span>
@@ -305,6 +307,28 @@
               <option value="Rusak">Rusak</option>
               <option value="Disposal">Barang Disposal</option>
             </select>
+          </div>
+        </div>
+
+        <!-- Fitur Pinjam / Spare Sementara -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 p-4 rounded-2xl bg-amber-50/50 border border-amber-200/80">
+          <div>
+            <label class="block text-sm font-bold text-slate-800 mb-1.5">Status Kepemilikan / Pemakaian</label>
+            <select id="fieldLoanType" onchange="onLoanTypeChange()" class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500">
+              <option value="TETAP">Milik Sendiri (Tetap)</option>
+              <option value="SPARE">Unit Spare (Cadangan)</option>
+              <option value="PINJAMAN">Pinjaman Departemen Lain</option>
+            </select>
+          </div>
+
+          <div id="loanOriginWrapper" class="hidden">
+            <label class="block text-sm font-bold text-slate-800 mb-1.5">Asal Departemen / Menggantikan Kode</label>
+            <input
+              type="text"
+              id="fieldLoanOrigin"
+              placeholder="Contoh: Dept. HR / Mengganti PCRMY146"
+              class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500"
+            />
           </div>
         </div>
 
@@ -407,7 +431,6 @@
     const SUPPORT_CATEGORIES = ['Monitor', 'Printer', 'Switch', 'UPS', 'Lainnya'];
     const ALL_CATEGORIES = [...PRIMARY_CATEGORIES, ...SUPPORT_CATEGORIES];
 
-    // Aturan deteksi otomatis kategori berdasarkan awalan kode aset
     const CODE_PREFIX_RULES = [
       { prefixes: ['PCRMY', 'KOM'], category: 'Komputer' },
       { prefixes: ['MNRMY', 'MON'], category: 'Monitor' },
@@ -429,9 +452,9 @@
     };
 
     let devices = [];
-    let mainTab = 'UTAMA'; // 'UTAMA' | 'PENDUKUNG' | 'SERVICE' | 'DISPOSAL' | 'ALL_ACTIVE'
+    let mainTab = 'UTAMA';
     let subCategory = 'Semua';
-    let quickFilter = 'ALL'; // 'ALL' | 'NO_UPS' | 'UPS_BROKEN' | 'RUSAK' | 'UNASSIGNED'
+    let quickFilter = 'ALL'; // 'ALL' | 'NO_UPS' | 'UPS_BROKEN' | 'RUSAK' | 'UNASSIGNED' | 'LOAN_SPARE'
     let tempManualItems = [];
     let currentEditingDevice = null;
 
@@ -448,6 +471,23 @@
       if (status === 'Service') return 'Sedang Diservice';
       if (status === 'Disposal') return 'Barang Disposal';
       return status || 'Normal';
+    }
+
+    function getLoanTypeLabel(loanType) {
+      if (loanType === 'SPARE') return 'Unit Spare';
+      if (loanType === 'PINJAMAN') return 'Pinjaman';
+      return '';
+    }
+
+    function getLoanBadgeHtml(device) {
+      const loanType = device.loan_type || 'TETAP';
+      if (loanType === 'SPARE') {
+        return `<span title="${escapeHtml(device.loan_origin || 'Unit Spare')}" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">Spare</span>`;
+      }
+      if (loanType === 'PINJAMAN') {
+        return `<span title="${escapeHtml(device.loan_origin || 'Pinjaman Departemen Lain')}" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-900 border border-purple-300">Pinjaman</span>`;
+      }
+      return '';
     }
 
     function normalizeUpsStatus(rawStatus, category = 'Komputer') {
@@ -469,6 +509,93 @@
         }
       }
       return null;
+    }
+
+    function formatLogTime(isoStr) {
+      if (!isoStr) return '-';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return String(isoStr);
+      return d.toLocaleString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function buildChangeLogs(oldDev, newPayload) {
+      const logs = [];
+      if (!oldDev) {
+        const loanInfo =
+          newPayload.loan_type !== 'TETAP'
+            ? ` [${getLoanTypeLabel(newPayload.loan_type)}${newPayload.loan_origin ? ': ' + newPayload.loan_origin : ''}]`
+            : '';
+        logs.push({
+          action_type: 'Terdaftar',
+          summary: `Perangkat ditambahkan di ${newPayload.location} (PIC: ${newPayload.pic || '-'}, Status: ${getStatusLabel(newPayload.status)})${loanInfo}`
+        });
+        return logs;
+      }
+
+      if (oldDev.status !== newPayload.status) {
+        logs.push({
+          action_type: 'Status',
+          summary: `Status berubah dari "${getStatusLabel(oldDev.status)}" menjadi "${getStatusLabel(newPayload.status)}"`
+        });
+      }
+
+      if (oldDev.location !== newPayload.location || (oldDev.pic || '') !== (newPayload.pic || '')) {
+        logs.push({
+          action_type: 'Lokasi / PIC',
+          summary: `Lokasi: "${oldDev.location}" → "${newPayload.location}" | PIC: "${oldDev.pic || '-'}" → "${newPayload.pic || '-'}"`
+        });
+      }
+
+      const oldLoan = oldDev.loan_type || 'TETAP';
+      const newLoan = newPayload.loan_type || 'TETAP';
+      const oldOrigin = oldDev.loan_origin || '';
+      const newOrigin = newPayload.loan_origin || '';
+      if (oldLoan !== newLoan || oldOrigin !== newOrigin) {
+        const fromLabel = oldLoan === 'TETAP' ? 'Milik Sendiri' : `${getLoanTypeLabel(oldLoan)}${oldOrigin ? ' (' + oldOrigin + ')' : ''}`;
+        const toLabel = newLoan === 'TETAP' ? 'Milik Sendiri' : `${getLoanTypeLabel(newLoan)}${newOrigin ? ' (' + newOrigin + ')' : ''}`;
+        logs.push({
+          action_type: 'Pemakaian',
+          summary: `Kepemilikan/pemakaian: ${fromLabel} → ${toLabel}`
+        });
+      }
+
+      if ((oldDev.ups_status || '') !== (newPayload.ups_status || '') || (oldDev.ups_id || '') !== (newPayload.ups_id || '')) {
+        const upsObj = newPayload.ups_id ? getDeviceById(newPayload.ups_id) : null;
+        const upsText = upsObj ? ` (${upsObj.code || upsObj.name})` : '';
+        logs.push({
+          action_type: 'UPS',
+          summary: `Status UPS menjadi "${normalizeUpsStatus(newPayload.ups_status, newPayload.category)}"${upsText}`
+        });
+      }
+
+      const oldMon = JSON.stringify([...(oldDev.connected_monitors || [])].sort());
+      const newMon = JSON.stringify([...(newPayload.connected_monitors || [])].sort());
+      const oldPrt = JSON.stringify([...(oldDev.connected_printers || [])].sort());
+      const newPrt = JSON.stringify([...(newPayload.connected_printers || [])].sort());
+      const oldPnl = JSON.stringify([...(oldDev.panel_devices || [])].sort());
+      const newPnl = JSON.stringify([...(newPayload.panel_devices || [])].sort());
+
+      if (oldMon !== newMon || oldPrt !== newPrt || oldPnl !== newPnl) {
+        logs.push({
+          action_type: 'Koneksi',
+          summary: 'Daftar perangkat terhubung / isi panel diperbarui'
+        });
+      }
+
+      if (logs.length === 0) {
+        logs.push({
+          action_type: 'Diperbarui',
+          summary: 'Data rincian perangkat diperbarui'
+        });
+      }
+
+      return logs;
     }
 
     function showToast(msg) {
@@ -697,7 +824,7 @@
             return '';
           }
 
-          const active = subCategory === cat && quickFilter !== 'UNASSIGNED';
+          const active = subCategory === cat && quickFilter !== 'UNASSIGNED' && quickFilter !== 'LOAN_SPARE';
           let label = cat;
           if (cat === 'Semua') {
             if (mainTab === 'UTAMA') label = 'Semua Utama';
@@ -723,6 +850,24 @@
         })
         .join('');
 
+      const loanSpareCount = baseList.filter((d) => d.loan_type === 'SPARE' || d.loan_type === 'PINJAMAN').length;
+      if (loanSpareCount > 0 || quickFilter === 'LOAN_SPARE') {
+        const activeLoan = quickFilter === 'LOAN_SPARE';
+        html += `
+          <button
+            onclick="quickFilter = quickFilter === 'LOAN_SPARE' ? 'ALL' : 'LOAN_SPARE'; renderSubCategoryTabs(); renderViews();"
+            class="min-h-[42px] px-3.5 lg:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 shrink-0 border ${
+              activeLoan
+                ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
+                : 'bg-purple-50 text-purple-900 border-purple-200 hover:bg-purple-100'
+            }"
+          >
+            <span>Spare / Pinjaman</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold ${activeLoan ? 'bg-purple-500 text-white' : 'bg-white text-purple-900'}">${loanSpareCount}</span>
+          </button>
+        `;
+      }
+
       if (mainTab === 'PENDUKUNG') {
         const unassignedCount = baseList.filter(isPeripheralUnassigned).length;
         const activeUnassigned = quickFilter === 'UNASSIGNED';
@@ -746,7 +891,7 @@
 
     function selectSubCategory(cat) {
       subCategory = cat;
-      if (quickFilter === 'UNASSIGNED') quickFilter = 'ALL';
+      if (quickFilter === 'UNASSIGNED' || quickFilter === 'LOAN_SPARE') quickFilter = 'ALL';
       if (mainTab === 'UTAMA' && quickFilter === 'ALL') {
         if (cat === 'Komputer') highlightStatCard('ONLY_KOMPUTER');
         else if (cat === 'Panel') highlightStatCard('ONLY_PANEL');
@@ -973,6 +1118,9 @@
           const hasBrokenUps = isPrimary && d.ups_status === 'UPS Rusak';
           if (!isBrokenUpsUnit && !hasBrokenUps) return false;
         }
+        if (quickFilter === 'LOAN_SPARE') {
+          if (d.loan_type !== 'SPARE' && d.loan_type !== 'PINJAMAN') return false;
+        }
         if (quickFilter === 'UNASSIGNED') {
           if (isPrimary || !isPeripheralUnassigned(d)) return false;
         }
@@ -995,6 +1143,8 @@
           d.pic,
           d.status,
           getStatusLabel(d.status),
+          getLoanTypeLabel(d.loan_type),
+          d.loan_origin,
           d.ups_status,
           normalizeUpsStatus(d.ups_status, d.category),
           d.notes,
@@ -1068,7 +1218,6 @@
         return;
       }
 
-      // 1. Render Kartu Mobile (HP) — Semua perangkat bisa diklik untuk melihat rincian
       mobileContainer.innerHTML = filtered
         .map((d) => {
           const isPrimary = PRIMARY_CATEGORIES.includes(d.category);
@@ -1083,17 +1232,19 @@
           return `
             <article onclick="openDetailModal('${d.id}')" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5 cursor-pointer active:bg-slate-50">
               <div class="flex items-center justify-between gap-2 flex-wrap">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                   ${codeBadgeHtml}
                   <span class="inline-flex items-center px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 border border-slate-200">
                     ${escapeHtml(d.category)}
                   </span>
+                  ${getLoanBadgeHtml(d)}
                 </div>
                 ${getStatusBadgeHtml(d.status)}
               </div>
 
               <div>
                 <h3 class="text-lg font-extrabold text-slate-900 leading-snug">${escapeHtml(d.name)}</h3>
+                ${d.loan_origin ? `<p class="text-xs font-semibold text-amber-800 mt-1">${escapeHtml(d.loan_origin)}</p>` : ''}
                 ${d.notes ? `<p class="text-sm text-slate-600 mt-1 leading-relaxed">${escapeHtml(d.notes)}</p>` : ''}
               </div>
 
@@ -1147,7 +1298,6 @@
         })
         .join('');
 
-      // 2. Render Tabel Desktop / Layar Besar — Semua baris perangkat bisa diklik untuk rincian
       tbody.innerHTML = filtered
         .map((d) => {
           const isPrimary = PRIMARY_CATEGORIES.includes(d.category);
@@ -1179,7 +1329,11 @@
               <tr onclick="openDetailModal('${d.id}')" class="hover:bg-indigo-50/40 transition align-middle cursor-pointer group">
                 ${codeCellHtml}
                 <td class="py-4 px-5">
-                  <div class="text-base xl:text-lg font-bold text-slate-900 leading-snug">${escapeHtml(d.name)}</div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-base xl:text-lg font-bold text-slate-900 leading-snug">${escapeHtml(d.name)}</span>
+                    ${getLoanBadgeHtml(d)}
+                  </div>
+                  ${d.loan_origin ? `<div class="text-xs font-semibold text-amber-800 mt-0.5">${escapeHtml(d.loan_origin)}</div>` : ''}
                   ${d.notes ? `<div class="text-sm text-slate-500 mt-1 leading-relaxed">${escapeHtml(d.notes)}</div>` : ''}
                 </td>
                 <td class="py-4 px-4">
@@ -1222,7 +1376,11 @@
             <tr onclick="openDetailModal('${d.id}')" class="hover:bg-indigo-50/40 transition align-middle group cursor-pointer">
               ${codeCellHtml}
               <td class="py-4 px-5">
-                <div class="text-base xl:text-lg font-bold text-slate-900 leading-snug">${escapeHtml(d.name)}</div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-base xl:text-lg font-bold text-slate-900 leading-snug">${escapeHtml(d.name)}</span>
+                  ${getLoanBadgeHtml(d)}
+                </div>
+                ${d.loan_origin ? `<div class="text-xs font-semibold text-amber-800 mt-0.5">${escapeHtml(d.loan_origin)}</div>` : ''}
                 ${d.notes ? `<div class="text-sm text-slate-500 mt-1 leading-relaxed">${escapeHtml(d.notes)}</div>` : ''}
               </td>
               <td class="py-4 px-5">
@@ -1262,7 +1420,7 @@
     }
 
     // =========================================================
-    // QUICK STATUS UPDATE (SEDANG DISERVICE / BARANG DISPOSAL / NORMAL)
+    // QUICK STATUS UPDATE & PENGEMBALIAN PINJAMAN/SPARE + LOG
     // =========================================================
     async function quickUpdateStatus(deviceId, newStatus) {
       const device = getDeviceById(deviceId);
@@ -1276,7 +1434,13 @@
       try {
         const payload = {
           ...device,
-          status: newStatus
+          status: newStatus,
+          new_logs: [
+            {
+              action_type: 'Status',
+              summary: `Status diubah dari "${getStatusLabel(device.status)}" menjadi "${getStatusLabel(newStatus)}"`
+            }
+          ]
         };
         const res = await fetch(API_ENDPOINT, {
           method: 'PUT',
@@ -1298,8 +1462,51 @@
       }
     }
 
+    async function returnLoanOrSpare(deviceId) {
+      const device = getDeviceById(deviceId);
+      if (!device) return;
+
+      const jenisLabel = getLoanTypeLabel(device.loan_type) || 'Unit Sementara';
+      const ok = confirm(`Tandai ${device.code || device.name} sebagai sudah dikembalikan / selesai dipakai (${jenisLabel}) dan ubah status menjadi Standby?`);
+      if (!ok) return;
+
+      try {
+        const originNote = device.loan_origin ? ` (${device.loan_origin})` : '';
+        const payload = {
+          ...device,
+          status: 'Standby',
+          loan_type: 'TETAP',
+          loan_origin: '',
+          new_logs: [
+            {
+              action_type: 'Pengembalian',
+              summary: `Selesai ${jenisLabel}${originNote} — status kembali menjadi Standby`
+            }
+          ]
+        };
+
+        const res = await fetch(API_ENDPOINT, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          throw new Error(json.error || 'Gagal mengembalikan unit.');
+        }
+
+        await fetchDevices();
+        if (!document.getElementById('detailModal').classList.contains('hidden')) {
+          openDetailModal(deviceId);
+        }
+        showToast(`${device.code || device.name} ditandai kembali dan berstatus Standby.`);
+      } catch (err) {
+        alert(`Error: ${err.message}`);
+      }
+    }
+
     // =========================================================
-    // DETAIL DRILL-DOWN MODAL (BERLAKU UNTUK SEMUA KATEGORI)
+    // DETAIL DRILL-DOWN MODAL + RIWAYAT LOG OTOMATIS
     // =========================================================
     function renderDetailSubCard(item, relationBadge = '') {
       const hasCode = Boolean(item.code && item.code !== '-');
@@ -1322,6 +1529,7 @@
               }
               <span class="text-xs sm:text-sm font-semibold px-2.5 py-0.5 rounded-lg bg-slate-200/80 text-slate-700">${escapeHtml(item.category)}</span>
               ${getStatusBadgeHtml(item.status)}
+              ${getLoanBadgeHtml(item)}
               ${
                 relationBadge
                   ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200">${escapeHtml(relationBadge)}</span>`
@@ -1352,6 +1560,53 @@
       `;
     }
 
+    function renderHistoryLogsSection(device) {
+      const logs = Array.isArray(device.history_logs) ? device.history_logs : [];
+      if (logs.length === 0) {
+        return `
+          <div class="space-y-2.5">
+            <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+              <i data-lucide="history" class="w-4 h-4 text-indigo-600"></i>
+              <span>Riwayat Log Perangkat (0)</span>
+            </h3>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-400 italic">
+              Belum ada catatan riwayat log untuk perangkat ini.
+            </div>
+          </div>
+        `;
+      }
+
+      const itemsHtml = logs
+        .map(
+          (log) => `
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-indigo-100 text-indigo-900 border border-indigo-200">
+                  ${escapeHtml(log.action_type || 'Log')}
+                </span>
+                <span class="text-sm font-semibold text-slate-800">${escapeHtml(log.summary)}</span>
+              </div>
+            </div>
+            <span class="text-xs font-medium text-slate-500 shrink-0">${escapeHtml(formatLogTime(log.created_at))}</span>
+          </div>
+        `
+        )
+        .join('');
+
+      return `
+        <div class="space-y-2.5">
+          <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+            <i data-lucide="history" class="w-4 h-4 text-indigo-600"></i>
+            <span>Riwayat Log Perangkat (${logs.length})</span>
+          </h3>
+          <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
+            ${itemsHtml}
+          </div>
+        </div>
+      `;
+    }
+
     function openDetailModal(deviceId) {
       const device = getDeviceById(deviceId);
       if (!device) return;
@@ -1364,16 +1619,35 @@
       document.getElementById('detailCopyBtn').onclick = (e) => copyCodeText(e, device.code);
       document.getElementById('detailCategory').textContent = device.category;
       document.getElementById('detailStatusBadge').innerHTML = getStatusBadgeHtml(device.status);
+      document.getElementById('detailLoanBadge').innerHTML = getLoanBadgeHtml(device);
       document.getElementById('detailName').textContent = device.name;
+
+      const originEl = document.getElementById('detailLoanOriginText');
+      if (device.loan_type && device.loan_type !== 'TETAP') {
+        originEl.textContent = `${getLoanTypeLabel(device.loan_type)}: ${device.loan_origin || 'Tidak dicantumkan asalnya'}`;
+        originEl.classList.remove('hidden');
+      } else {
+        originEl.textContent = '';
+        originEl.classList.add('hidden');
+      }
+
       document.getElementById('detailLocation').textContent = device.location;
       document.getElementById('detailPic').textContent = device.pic || '-';
 
-      // Tombol aksi cepat di bagian bawah modal detail
       const quickGroup = document.getElementById('detailQuickStatusGroup');
       let quickButtonsHtml = '';
 
+      if (device.loan_type === 'SPARE' || device.loan_type === 'PINJAMAN') {
+        quickButtonsHtml += `
+          <button type="button" onclick="returnLoanOrSpare('${device.id}')" class="min-h-[44px] px-4 py-2 text-xs sm:text-sm font-bold text-amber-950 bg-amber-100 hover:bg-amber-200 border border-amber-400 rounded-xl inline-flex items-center gap-1.5 transition">
+            <i data-lucide="undo-2" class="w-4 h-4 text-amber-800"></i>
+            <span>Kembalikan / Selesai Pinjam</span>
+          </button>
+        `;
+      }
+
       if (device.status === 'Service') {
-        quickButtonsHtml = `
+        quickButtonsHtml += `
           <button type="button" onclick="quickUpdateStatus('${device.id}', 'Normal')" class="min-h-[44px] px-4 py-2 text-xs sm:text-sm font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl inline-flex items-center gap-1.5 transition">
             <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-700"></i>
             <span>Selesai Service (Normal)</span>
@@ -1384,14 +1658,14 @@
           </button>
         `;
       } else if (device.status === 'Disposal') {
-        quickButtonsHtml = `
+        quickButtonsHtml += `
           <button type="button" onclick="quickUpdateStatus('${device.id}', 'Normal')" class="min-h-[44px] px-4 py-2 text-xs sm:text-sm font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl inline-flex items-center gap-1.5 transition">
             <i data-lucide="rotate-ccw" class="w-4 h-4 text-emerald-700"></i>
             <span>Aktifkan Kembali (Normal)</span>
           </button>
         `;
       } else {
-        quickButtonsHtml = `
+        quickButtonsHtml += `
           <button type="button" onclick="quickUpdateStatus('${device.id}', 'Service')" class="min-h-[44px] px-4 py-2 text-xs sm:text-sm font-bold text-cyan-900 bg-cyan-50 hover:bg-cyan-100 border border-cyan-300 rounded-xl inline-flex items-center gap-1.5 transition">
             <i data-lucide="wrench" class="w-4 h-4 text-cyan-700"></i>
             <span>Sedang Diservice</span>
@@ -1404,7 +1678,6 @@
       }
       quickGroup.innerHTML = quickButtonsHtml;
 
-      // Isi bagian tengah modal sesuai kategori perangkat
       const body = document.getElementById('detailBody');
       let sectionsHtml = '';
 
@@ -1491,7 +1764,6 @@
           `;
         }
       } else {
-        // Rincian untuk Barang Pendukung (Monitor, Printer, Switch, UPS, Lainnya)
         const parents = getSupportParents(device);
         sectionsHtml += `
           <div class="space-y-2.5">
@@ -1519,6 +1791,8 @@
         `;
       }
 
+      sectionsHtml += renderHistoryLogsSection(device);
+
       body.innerHTML = sectionsHtml;
 
       document.getElementById('detailEditBtn').onclick = () => {
@@ -1537,6 +1811,17 @@
     // =========================================================
     // FORM TAMBAH & EDIT PERANGKAT + DETEKSI KODE ASET
     // =========================================================
+    function onLoanTypeChange() {
+      const loanType = document.getElementById('fieldLoanType').value;
+      const wrapper = document.getElementById('loanOriginWrapper');
+      if (loanType === 'TETAP') {
+        wrapper.classList.add('hidden');
+        document.getElementById('fieldLoanOrigin').value = '';
+      } else {
+        wrapper.classList.remove('hidden');
+      }
+    }
+
     function onCodeInput() {
       const codeInput = document.getElementById('fieldCode');
       const categorySelect = document.getElementById('fieldCategory');
@@ -1803,9 +2088,12 @@
         document.getElementById('fieldCode').value = currentEditingDevice.code || '';
         document.getElementById('fieldName').value = currentEditingDevice.name;
         document.getElementById('fieldStatus').value = currentEditingDevice.status;
+        document.getElementById('fieldLoanType').value = currentEditingDevice.loan_type || 'TETAP';
+        document.getElementById('fieldLoanOrigin').value = currentEditingDevice.loan_origin || '';
         document.getElementById('fieldLocation').value = currentEditingDevice.location;
         document.getElementById('fieldPic').value = currentEditingDevice.pic || '';
         document.getElementById('fieldNotes').value = currentEditingDevice.notes || '';
+        onLoanTypeChange();
         onCategoryChange(currentEditingDevice);
       } else {
         document.getElementById('modalTitle').textContent = 'Tambah Perangkat Baru';
@@ -1818,6 +2106,9 @@
         }
         document.getElementById('fieldStatus').value =
           mainTab === 'SERVICE' ? 'Service' : mainTab === 'DISPOSAL' ? 'Disposal' : 'Normal';
+        document.getElementById('fieldLoanType').value = 'TETAP';
+        document.getElementById('fieldLoanOrigin').value = '';
+        onLoanTypeChange();
         onCategoryChange(null);
       }
 
@@ -1843,6 +2134,7 @@
       const id = document.getElementById('fieldId').value;
       const category = document.getElementById('fieldCategory').value;
       const chosenStatus = document.getElementById('fieldStatus').value;
+      const prevDevice = id ? getDeviceById(id) : null;
 
       const payload = {
         id: id || undefined,
@@ -1850,6 +2142,8 @@
         code: document.getElementById('fieldCode').value.trim().toUpperCase(),
         name: document.getElementById('fieldName').value.trim(),
         status: chosenStatus,
+        loan_type: document.getElementById('fieldLoanType').value,
+        loan_origin: document.getElementById('fieldLoanOrigin').value.trim(),
         location: document.getElementById('fieldLocation').value.trim(),
         pic: document.getElementById('fieldPic').value.trim(),
         notes: document.getElementById('fieldNotes').value.trim(),
@@ -1860,6 +2154,8 @@
         ups_status: category === 'Komputer' || category === 'Panel' ? document.getElementById('fieldUpsStatus').value : '',
         ups_id: category === 'Komputer' || category === 'Panel' ? document.getElementById('fieldUpsId').value || null : null
       };
+
+      payload.new_logs = buildChangeLogs(prevDevice, payload);
 
       try {
         const res = await fetch(API_ENDPOINT, {
@@ -1921,7 +2217,7 @@
     }
 
     function exportCSV() {
-      const headers = ['Kode Aset', 'Nama', 'Kategori', 'Lokasi', 'PIC', 'Status Unit', 'Status UPS', 'Unit UPS', 'Koneksi / Isi', 'Catatan'];
+      const headers = ['Kode Aset', 'Nama', 'Kategori', 'Kepemilikan', 'Asal / Pengganti', 'Lokasi', 'PIC', 'Status Unit', 'Status UPS', 'Unit UPS', 'Koneksi / Isi', 'Catatan'];
       const rows = devices.map((d) => {
         const upsName = d.ups_id ? getDeviceLabelById(d.ups_id) || '' : '';
         const upsStatusText = PRIMARY_CATEGORIES.includes(d.category)
@@ -1934,7 +2230,20 @@
           ...(d.panel_manual_items || [])
         ].join('; ');
 
-        return [d.code, d.name, d.category, d.location, d.pic, getStatusLabel(d.status), upsStatusText, upsName, rels, d.notes]
+        return [
+          d.code,
+          d.name,
+          d.category,
+          getLoanTypeLabel(d.loan_type) || 'Tetap',
+          d.loan_origin,
+          d.location,
+          d.pic,
+          getStatusLabel(d.status),
+          upsStatusText,
+          upsName,
+          rels,
+          d.notes
+        ]
           .map((v) => `"${String(v || '').replace(/"/g, '""')}"`)
           .join(',');
       });
