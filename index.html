@@ -403,24 +403,59 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 p-3.5 sm:p-4 rounded-2xl bg-amber-50/50 border border-amber-200/80">
-          <div>
-            <label class="block text-sm font-bold text-slate-800 mb-1.5">Status Kepemilikan / Pemakaian</label>
-            <select id="fieldLoanType" onchange="onLoanTypeChange()" class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500">
-              <option value="TETAP">Milik Sendiri (Tetap)</option>
-              <option value="SPARE">Unit Spare (Cadangan)</option>
-              <option value="PINJAMAN">Pinjaman Departemen Lain</option>
-            </select>
+        <div class="p-3.5 sm:p-4 rounded-2xl bg-amber-50/50 border border-amber-200/80 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+            <div>
+              <label class="block text-sm font-bold text-slate-800 mb-1.5">Status Kepemilikan / Pemakaian</label>
+              <select id="fieldLoanType" onchange="onLoanTypeChange()" class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500">
+                <option value="TETAP">Milik Sendiri (Tetap)</option>
+                <option value="SPARE">Unit Spare (Cadangan)</option>
+                <option value="PINJAMAN">Pinjaman Departemen Lain</option>
+              </select>
+            </div>
+
+            <div id="loanOriginWrapper" class="hidden">
+              <label class="block text-sm font-bold text-slate-800 mb-1.5">Keterangan Pinjaman / Menggantikan Unit Asli</label>
+              <input
+                type="text"
+                id="fieldLoanOrigin"
+                placeholder="Contoh: Pinjaman/Sementara — Mengganti PCRMY146 (Service)"
+                class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
           </div>
 
-          <div id="loanOriginWrapper" class="hidden">
-            <label class="block text-sm font-bold text-slate-800 mb-1.5">Asal Departemen / Menggantikan Kode</label>
-            <input
-              type="text"
-              id="fieldLoanOrigin"
-              placeholder="Contoh: Dept. HR / Mengganti PCRMY146"
-              class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500"
-            />
+          <!-- Tombol Cepat Perangkat Sementara / Pinjaman untuk Komputer & Panel -->
+          <div id="tempDeviceQuickBar" class="hidden pt-2 border-t border-amber-200/80 space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-extrabold text-amber-950 uppercase tracking-wider">Perangkat Sementara / Pinjaman (Komputer & Panel)</p>
+                <p id="tempDeviceHint" class="text-xs text-amber-800">Monitor asli tetap bisa dihubungkan ke unit ini sambil tersimpan keterangan pinjaman/sementara.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button type="button" onclick="activateTempDevice('SPARE')" class="min-h-[38px] px-3 py-1.5 text-xs font-bold rounded-xl bg-amber-200/80 hover:bg-amber-300 text-amber-950 border border-amber-400 transition">
+                  + Unit Spare Sementara
+                </button>
+                <button type="button" onclick="activateTempDevice('PINJAMAN')" class="min-h-[38px] px-3 py-1.5 text-xs font-bold rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-950 border border-purple-300 transition">
+                  + Perangkat Pinjaman
+                </button>
+              </div>
+            </div>
+
+            <!-- Pilihan cepat unit asli yang sedang Service / Rusak + tarik monitornya -->
+            <div id="tempTargetSelectorRow" class="hidden bg-white/90 p-2.5 rounded-xl border border-amber-200 space-y-2">
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <select id="tempTargetUnitSelect" onchange="onTempTargetUnitChange()" class="flex-1 min-h-[40px] px-3 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500">
+                  <option value="">-- Pilih unit asli yang sedang Service / Rusak (opsional) --</option>
+                </select>
+                <button type="button" onclick="applyTempTargetUnit(false)" class="min-h-[40px] px-3 py-1.5 text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white rounded-xl shrink-0">
+                  Isi Keterangan
+                </button>
+                <button type="button" id="applyTempAndPullMonitorsBtn" onclick="applyTempTargetUnit(true)" class="hidden min-h-[40px] px-3 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shrink-0">
+                  + Hubungkan Monitor Asli
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -429,7 +464,7 @@
           <div class="space-y-2">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <label class="block text-sm font-bold text-slate-700">Terhubung ke Monitor</label>
+                <label class="block text-sm font-bold text-slate-700">Terhubung ke Monitor (Termasuk Monitor Milik Unit Asli)</label>
                 <p id="availableMonitorHint" class="text-xs text-slate-500"></p>
               </div>
               <input type="text" id="filterMonitorInput" oninput="filterChecklist('monitorChecklist', this.value)" placeholder="Cari monitor..." class="min-h-[40px] px-3 py-1.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 sm:w-60 shrink-0" />
@@ -851,20 +886,31 @@
     }
 
     function getLoanTypeLabel(loanType) {
-      if (loanType === 'SPARE') return 'Unit Spare';
-      if (loanType === 'PINJAMAN') return 'Pinjaman';
+      if (loanType === 'SPARE') return 'Unit Spare / Sementara';
+      if (loanType === 'PINJAMAN') return 'Pinjaman / Sementara';
       return '';
     }
 
     function getLoanBadgeHtml(device) {
       const loanType = device.loan_type || 'TETAP';
       if (loanType === 'SPARE') {
-        return `<span title="${escapeHtml(device.loan_origin || 'Unit Spare')}" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">Spare</span>`;
+        return `<span title="${escapeHtml(device.loan_origin || 'Unit Spare / Sementara')}" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">Spare / Sementara</span>`;
       }
       if (loanType === 'PINJAMAN') {
-        return `<span title="${escapeHtml(device.loan_origin || 'Pinjaman Departemen Lain')}" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-900 border border-purple-300">Pinjaman</span>`;
+        return `<span title="${escapeHtml(device.loan_origin || 'Pinjaman / Sementara')}" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-900 border border-purple-300">Pinjaman / Sementara</span>`;
       }
       return '';
+    }
+
+    function buildLoanOriginNoteHtml(device, compact = false) {
+      const loanType = device.loan_type || 'TETAP';
+      if (loanType === 'TETAP') return '';
+      const prefix = loanType === 'SPARE' ? 'Unit Spare / Sementara' : 'Pinjaman / Sementara';
+      const detail = device.loan_origin ? `: ${device.loan_origin}` : ' (Perangkat sementara)';
+      if (compact) {
+        return `<div class="text-xs font-bold text-amber-900 bg-amber-50/90 border border-amber-200 px-2 py-0.5 rounded-lg mt-1 inline-block">${escapeHtml(prefix + detail)}</div>`;
+      }
+      return `<p class="text-xs sm:text-sm font-semibold text-amber-900 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">${escapeHtml(prefix + detail)}</p>`;
     }
 
     function normalizeUpsStatus(rawStatus, category = 'Komputer') {
@@ -1331,8 +1377,7 @@
       return `${formatDisplayCode(found.code)} (${found.name})`;
     }
 
-    // Deduplikasi berdasarkan host.id agar 1 perangkat tidak muncul ganda,
-    // sementara jika membackup 2 perangkat berbeda tetap tampil masing-masing.
+    // Monitor milik unit asli tetap bisa terhubung sekaligus ke perangkat pinjaman/sementara
     function getSupportParents(device) {
       const parentMap = new Map();
 
@@ -1346,7 +1391,13 @@
       if (device.category === 'Monitor') {
         devices
           .filter((d) => d.category === 'Komputer' && (d.connected_monitors || []).includes(device.id))
-          .forEach((pc) => addParent(pc, 'Terhubung ke Komputer'));
+          .forEach((pc) => {
+            const tempTag =
+              pc.loan_type && pc.loan_type !== 'TETAP'
+                ? ` • ${getLoanTypeLabel(pc.loan_type)}${pc.loan_origin ? ' (' + pc.loan_origin + ')' : ''}`
+                : '';
+            addParent(pc, `Terhubung ke Komputer${tempTag}`);
+          });
       }
 
       if (device.category === 'Printer') {
@@ -1363,7 +1414,13 @@
 
       devices
         .filter((d) => d.category === 'Panel' && (d.panel_devices || []).includes(device.id))
-        .forEach((pnl) => addParent(pnl, 'Terpasang di Dalam Panel'));
+        .forEach((pnl) => {
+          const tempTag =
+            pnl.loan_type && pnl.loan_type !== 'TETAP'
+              ? ` • ${getLoanTypeLabel(pnl.loan_type)}${pnl.loan_origin ? ' (' + pnl.loan_origin + ')' : ''}`
+              : '';
+          addParent(pnl, `Terpasang di Dalam Panel${tempTag}`);
+        });
 
       return Array.from(parentMap.values());
     }
@@ -1460,15 +1517,20 @@
         return `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-50/70 text-amber-700 border border-amber-200/80">Stok / Belum Terpasang</span>`;
       }
 
-      const badges = parents.map(({ host }) => {
+      const badges = parents.map(({ host, relation }) => {
         const hostCodeText = formatDisplayCode(host.code);
+        const isTempHost = host.loan_type && host.loan_type !== 'TETAP';
+        const tempPill = isTempHost
+          ? ` <span class="px-1.5 py-0.5 rounded bg-amber-200/90 text-amber-950 font-bold text-[11px]">${escapeHtml(getLoanTypeLabel(host.loan_type))}${host.loan_origin ? ' • ' + escapeHtml(host.loan_origin) : ''}</span>`
+          : '';
+
         if (host.category === 'Panel') {
-          return `<button type="button" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100 transition">Panel: <span class="font-mono font-black bg-indigo-200/80 px-2 py-0.5 rounded-md text-indigo-950">${escapeHtml(hostCodeText)}</span> (${escapeHtml(host.name)})</button>`;
+          return `<button type="button" title="${escapeHtml(relation)}" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100 transition">Panel: <span class="font-mono font-black bg-indigo-200/80 px-2 py-0.5 rounded-md text-indigo-950">${escapeHtml(hostCodeText)}</span> (${escapeHtml(host.name)})${tempPill}</button>`;
         }
         if (device.category === 'UPS') {
-          return `<button type="button" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-amber-50 text-amber-950 border border-amber-200 hover:bg-amber-100 transition">Backup: <span class="font-mono font-black bg-amber-200/80 px-2 py-0.5 rounded-md">${escapeHtml(hostCodeText)}</span> (${escapeHtml(host.name)})</button>`;
+          return `<button type="button" title="${escapeHtml(relation)}" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-amber-50 text-amber-950 border border-amber-200 hover:bg-amber-100 transition">Backup: <span class="font-mono font-black bg-amber-200/80 px-2 py-0.5 rounded-md">${escapeHtml(hostCodeText)}</span> (${escapeHtml(host.name)})${tempPill}</button>`;
         }
-        return `<button type="button" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 transition"><span class="font-mono font-black bg-emerald-200/80 px-2 py-0.5 rounded-md text-emerald-950">${escapeHtml(hostCodeText)}</span> <span>• ${escapeHtml(host.name)}</span></button>`;
+        return `<button type="button" title="${escapeHtml(relation)}" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 transition"><span class="font-mono font-black bg-emerald-200/80 px-2 py-0.5 rounded-md text-emerald-950">${escapeHtml(hostCodeText)}</span> <span>• ${escapeHtml(host.name)}</span>${tempPill}</button>`;
       });
 
       return `<div class="flex flex-wrap gap-1.5">${badges.join('')}</div>`;
@@ -1661,7 +1723,7 @@
 
               <div>
                 <h3 class="text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(d.name)}</h3>
-                ${d.loan_origin ? `<p class="text-xs font-semibold text-amber-800 mt-0.5">${escapeHtml(d.loan_origin)}</p>` : ''}
+                ${buildLoanOriginNoteHtml(d, true)}
                 ${d.notes ? `<p class="text-xs text-slate-600 mt-1 line-clamp-2">${escapeHtml(d.notes)}</p>` : ''}
               </div>
 
@@ -1742,7 +1804,7 @@
                     <span class="text-base xl:text-lg font-bold text-slate-900 leading-snug">${escapeHtml(d.name)}</span>
                     ${getLoanBadgeHtml(d)}
                   </div>
-                  ${d.loan_origin ? `<div class="text-xs font-semibold text-amber-800 mt-0.5">${escapeHtml(d.loan_origin)}</div>` : ''}
+                  ${buildLoanOriginNoteHtml(d, true)}
                   ${d.notes ? `<div class="text-sm text-slate-500 mt-1 leading-relaxed">${escapeHtml(d.notes)}</div>` : ''}
                 </td>
                 <td class="py-4 px-4">
@@ -1789,7 +1851,7 @@
                   <span class="text-base xl:text-lg font-bold text-slate-900 leading-snug">${escapeHtml(d.name)}</span>
                   ${getLoanBadgeHtml(d)}
                 </div>
-                ${d.loan_origin ? `<div class="text-xs font-semibold text-amber-800 mt-0.5">${escapeHtml(d.loan_origin)}</div>` : ''}
+                ${buildLoanOriginNoteHtml(d, true)}
                 ${d.notes ? `<div class="text-sm text-slate-500 mt-1 leading-relaxed">${escapeHtml(d.notes)}</div>` : ''}
               </td>
               <td class="py-4 px-5">
@@ -1941,6 +2003,7 @@
               }
             </div>
             <p class="text-base font-bold text-slate-900">${escapeHtml(item.name)}</p>
+            ${buildLoanOriginNoteHtml(item, true)}
             <p class="text-xs sm:text-sm text-slate-600">Lokasi: <strong>${escapeHtml(item.location)}</strong> • PIC: <strong>${escapeHtml(item.pic || '-')}</strong></p>
             ${item.notes ? `<p class="text-xs text-slate-500 italic">${escapeHtml(item.notes)}</p>` : ''}
           </div>
@@ -2029,7 +2092,7 @@
 
       const originEl = document.getElementById('detailLoanOriginText');
       if (device.loan_type && device.loan_type !== 'TETAP') {
-        originEl.textContent = `${getLoanTypeLabel(device.loan_type)}: ${device.loan_origin || 'Tidak dicantumkan asalnya'}`;
+        originEl.textContent = `${getLoanTypeLabel(device.loan_type)}: ${device.loan_origin || 'Perangkat sementara'}`;
         originEl.classList.remove('hidden');
       } else {
         originEl.textContent = '';
@@ -2259,6 +2322,126 @@
       showToast(`Kode otomatis: ${nextCode}`);
     }
 
+    function syncTempDeviceQuickBar() {
+      const cat = document.getElementById('fieldCategory')?.value;
+      const loanType = document.getElementById('fieldLoanType')?.value;
+      const bar = document.getElementById('tempDeviceQuickBar');
+      const selectorRow = document.getElementById('tempTargetSelectorRow');
+      const selectEl = document.getElementById('tempTargetUnitSelect');
+      const pullBtn = document.getElementById('applyTempAndPullMonitorsBtn');
+
+      if (!bar) return;
+
+      const isPrimary = PRIMARY_CATEGORIES.includes(cat);
+      bar.classList.toggle('hidden', !isPrimary);
+      if (!isPrimary) return;
+
+      const isTemp = loanType === 'SPARE' || loanType === 'PINJAMAN';
+      selectorRow.classList.toggle('hidden', !isTemp);
+
+      if (pullBtn) {
+        pullBtn.classList.toggle('hidden', cat !== 'Komputer');
+      }
+
+      if (isTemp && selectEl) {
+        const candidates = devices.filter(
+          (d) =>
+            d.category === cat &&
+            d.id !== (currentEditingDevice?.id || '') &&
+            (d.status === 'Service' || d.status === 'Rusak')
+        );
+
+        selectEl.innerHTML =
+          `<option value="">-- Pilih unit ${escapeHtml(cat)} asli yang Service / Rusak (opsional) --</option>` +
+          candidates
+            .map((u) => {
+              const codeTxt = formatDisplayCode(u.code);
+              const statusTxt = getStatusLabel(u.status);
+              const monCount = (u.connected_monitors || []).length;
+              const monSuffix = cat === 'Komputer' && monCount > 0 ? ` • ${monCount} monitor` : '';
+              return `<option value="${escapeHtml(u.id)}">[${escapeHtml(codeTxt)}] ${escapeHtml(u.name)} (${escapeHtml(statusTxt)}${escapeHtml(monSuffix)})</option>`;
+            })
+            .join('');
+      }
+    }
+
+    function activateTempDevice(mode) {
+      const loanSelect = document.getElementById('fieldLoanType');
+      loanSelect.value = mode;
+      onLoanTypeChange();
+      syncTempDeviceQuickBar();
+
+      const originInput = document.getElementById('fieldLoanOrigin');
+      if (originInput && !originInput.value.trim()) {
+        originInput.value =
+          mode === 'PINJAMAN'
+            ? 'Perangkat pinjaman sementara'
+            : 'Unit spare sementara';
+        originInput.focus();
+      }
+    }
+
+    function onTempTargetUnitChange() {
+      const targetId = document.getElementById('tempTargetUnitSelect')?.value || '';
+      const target = targetId ? getDeviceById(targetId) : null;
+      const pullBtn = document.getElementById('applyTempAndPullMonitorsBtn');
+      if (pullBtn && target && target.category === 'Komputer') {
+        const monCount = (target.connected_monitors || []).length;
+        pullBtn.textContent = monCount > 0 ? `+ Hubungkan ${monCount} Monitor Asli` : '+ Hubungkan Monitor Asli';
+      }
+    }
+
+    function applyTempTargetUnit(pullMonitors = false) {
+      const targetId = document.getElementById('tempTargetUnitSelect')?.value || '';
+      if (!targetId) {
+        showToast('Pilih unit asli yang sedang Service atau Rusak terlebih dahulu.');
+        return;
+      }
+
+      const target = getDeviceById(targetId);
+      if (!target) return;
+
+      const loanType = document.getElementById('fieldLoanType')?.value || 'PINJAMAN';
+      const codeTxt = formatDisplayCode(target.code);
+      const statusTxt = getStatusLabel(target.status);
+      const modePrefix = loanType === 'PINJAMAN' ? 'Pinjaman / Sementara' : 'Spare / Sementara';
+
+      const originInput = document.getElementById('fieldLoanOrigin');
+      if (originInput) {
+        originInput.value = `${modePrefix} — Menggantikan ${codeTxt} (${target.name} • ${statusTxt})`;
+      }
+
+      const locInput = document.getElementById('fieldLocation');
+      if (locInput && !locInput.value.trim() && target.location) {
+        locInput.value = target.location;
+        refreshPanelChecklistOnly();
+      }
+
+      const picInput = document.getElementById('fieldPic');
+      if (picInput && !picInput.value.trim() && target.pic) {
+        picInput.value = target.pic;
+      }
+
+      if (pullMonitors && target.category === 'Komputer') {
+        const targetMonitors = target.connected_monitors || [];
+        let checkedCount = 0;
+        targetMonitors.forEach((mId) => {
+          const cb = document.querySelector(`#monitorChecklist input[type="checkbox"][value="${mId}"]`);
+          if (cb && !cb.checked) {
+            cb.checked = true;
+            checkedCount += 1;
+          }
+        });
+        showToast(
+          checkedCount > 0
+            ? `Keterangan pengganti ${codeTxt} diisi & ${checkedCount} monitor asli dihubungkan.`
+            : `Keterangan pengganti ${codeTxt} diisi (monitor asli sudah terhubung atau belum terdaftar).`
+        );
+      } else {
+        showToast(`Keterangan pengganti ${codeTxt} (${statusTxt}) diterapkan.`);
+      }
+    }
+
     function onLoanTypeChange() {
       const loanType = document.getElementById('fieldLoanType').value;
       const wrapper = document.getElementById('loanOriginWrapper');
@@ -2268,6 +2451,7 @@
       } else {
         wrapper.classList.remove('hidden');
       }
+      syncTempDeviceQuickBar();
     }
 
     function onCodeInput() {
@@ -2655,6 +2839,8 @@
         document.getElementById('fieldCode').placeholder = `Kosongkan jika TANPA LABEL (${generateNextCode(cat)})`;
       }
 
+      syncTempDeviceQuickBar();
+
       const secKom = document.getElementById('sectionKomputer');
       const secPnl = document.getElementById('sectionPanel');
       const secUps = document.getElementById('sectionUps');
@@ -2668,21 +2854,18 @@
         const alreadySelectedMonitors = editingDevice?.connected_monitors || [];
         const alreadySelectedPrinters = editingDevice?.connected_printers || [];
 
-        const assignedMonitorIds = new Set();
         const assignedPrinterIds = new Set();
-
         devices.forEach((d) => {
           if (d.category === 'Komputer' && d.id !== currentPcId) {
-            (d.connected_monitors || []).forEach((mId) => assignedMonitorIds.add(mId));
             (d.connected_printers || []).forEach((pId) => assignedPrinterIds.add(pId));
           }
         });
 
+        // Monitor milik unit asli tetap tersedia agar bisa dihubungkan ke unit pengganti/pinjaman
         const availableMonitors = devices.filter(
           (d) =>
             d.category === 'Monitor' &&
-            (d.status !== 'Disposal' || alreadySelectedMonitors.includes(d.id)) &&
-            (!assignedMonitorIds.has(d.id) || alreadySelectedMonitors.includes(d.id))
+            (d.status !== 'Disposal' || alreadySelectedMonitors.includes(d.id))
         );
 
         const availablePrinters = devices.filter(
@@ -2693,7 +2876,7 @@
         );
 
         document.getElementById('availableMonitorHint').textContent =
-          `${availableMonitors.length} monitor tersedia.`;
+          `${availableMonitors.length} monitor tersedia (monitor milik unit asli tetap bisa ikut terhubung).`;
         document.getElementById('availablePrinterHint').textContent =
           `${availablePrinters.length} printer tersedia.`;
 
@@ -2705,7 +2888,7 @@
           availableMonitors,
           alreadySelectedMonitors,
           false,
-          'Semua monitor sudah terhubung atau belum ada unit monitor baru.'
+          'Belum ada unit monitor yang terdaftar.'
         );
         renderChecklist(
           'printerChecklist',
@@ -2847,8 +3030,6 @@
       let finalCode = rawCodeInput;
 
       if (isNoLabelCode(rawCodeInput)) {
-        // Pertahankan kode NOLBL- yang sudah ada jika diedit tanpa mengisi kode baru,
-        // atau buat kode NOLBL- unik baru agar kolom code unik di database tidak bentrok.
         if (prevDevice && String(prevDevice.code || '').toUpperCase().startsWith('NOLBL-')) {
           finalCode = String(prevDevice.code).trim().toUpperCase();
         } else {
@@ -2940,7 +3121,7 @@
     }
 
     function exportCSV() {
-      const headers = ['Kode Aset', 'Nama', 'Kategori', 'Kepemilikan', 'Asal / Pengganti', 'Lokasi', 'PIC', 'Status Unit', 'Status UPS', 'Unit UPS', 'Koneksi / Isi', 'Catatan'];
+      const headers = ['Kode Aset', 'Nama', 'Kategori', 'Kepemilikan', 'Keterangan Pinjaman / Pengganti', 'Lokasi', 'PIC', 'Status Unit', 'Status UPS', 'Unit UPS', 'Koneksi / Isi', 'Catatan'];
       const rows = devices.map((d) => {
         const upsName = d.ups_id ? getDeviceLabelById(d.ups_id) || '' : '';
         const upsStatusText = PRIMARY_CATEGORIES.includes(d.category)
