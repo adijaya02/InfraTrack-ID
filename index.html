@@ -51,7 +51,7 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <!-- Tombol Install Aplikasi (muncul saat browser mendukung atau di iOS) -->
+          <!-- Tombol Install Aplikasi -->
           <button
             type="button"
             id="installAppBtn"
@@ -100,7 +100,7 @@
   <!-- Main Content -->
   <main class="w-full max-w-[1720px] mx-auto px-3.5 sm:px-6 lg:px-10 xl:px-12 py-4 lg:py-8 flex-1 space-y-4 lg:space-y-6">
 
-    <!-- Banner Panduan Instal iOS / Safari (muncul bila diklik di iPhone/iPad) -->
+    <!-- Banner Panduan Instal iOS / Safari -->
     <div id="iosInstallBanner" class="hidden bg-indigo-50 border border-indigo-200 text-indigo-950 p-4 rounded-2xl text-xs sm:text-sm flex items-start justify-between gap-3">
       <div class="space-y-1">
         <p class="font-extrabold">Cara Instal InfraTrack ID di iPhone / iPad</p>
@@ -451,53 +451,76 @@
 
         <!-- Section Dinamis: Khusus PANEL -->
         <div id="sectionPanel" class="hidden space-y-4 sm:space-y-5 pt-4 border-t border-slate-200">
-          <div class="space-y-2.5">
+          <!-- Daftar Switch di Dalam Panel -->
+          <div class="space-y-2">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <label class="block text-sm font-bold text-slate-700">Perangkat Inventaris di Dalam Panel</label>
-                  <span id="panelSelectedCounter" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">0 terpilih</span>
+                  <label class="block text-sm font-bold text-slate-700">Switch di Dalam Panel</label>
+                  <span id="panelSwitchCounter" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">0 terpilih</span>
                 </div>
-                <p id="panelCandidatesHint" class="text-xs text-slate-500 mt-0.5">Centang Switch, Komputer, UPS, atau perangkat di dalam panel.</p>
+                <p id="availablePanelSwitchHint" class="text-xs text-slate-500 mt-0.5">Hanya menampilkan Switch yang belum masuk panel lain.</p>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onclick="selectMatchingLocationInPanel()"
+                  onclick="selectMatchingLocationInPanel('panelSwitchChecklist')"
                   class="min-h-[38px] px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition"
                 >
                   + Sama Lokasi
                 </button>
                 <input
                   type="text"
-                  id="filterPanelInput"
-                  oninput="filterChecklist('panelDevicesChecklist', this.value)"
-                  placeholder="Cari kode, nama, lokasi..."
-                  class="min-h-[38px] px-3 py-1.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 w-44 sm:w-56"
+                  id="filterPanelSwitchInput"
+                  oninput="filterChecklist('panelSwitchChecklist', this.value)"
+                  placeholder="Cari switch..."
+                  class="min-h-[38px] px-3 py-1.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 w-40 sm:w-52"
                 />
               </div>
             </div>
-
-            <div class="flex items-center justify-between gap-2 text-xs">
-              <label class="inline-flex items-center gap-2 text-slate-600 font-medium cursor-pointer">
-                <input
-                  type="checkbox"
-                  id="showAssignedPanelUnitsToggle"
-                  onchange="refreshPanelChecklistOnly()"
-                  class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
-                />
-                <span>Tampilkan unit yang sudah ada di panel lain</span>
-              </label>
-            </div>
-
             <div
-              id="panelDevicesChecklist"
+              id="panelSwitchChecklist"
               onchange="updatePanelSelectedCounter()"
-              class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-60 overflow-y-auto p-2.5 sm:p-3 bg-slate-50 rounded-xl border border-slate-200"
+              class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2.5 sm:p-3 bg-slate-50 rounded-xl border border-slate-200"
             ></div>
           </div>
 
-          <div>
+          <!-- Daftar Komputer di Dalam Panel -->
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <label class="block text-sm font-bold text-slate-700">Komputer di Dalam Panel</label>
+                  <span id="panelKomputerCounter" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200">0 terpilih</span>
+                </div>
+                <p id="availablePanelKomputerHint" class="text-xs text-slate-500 mt-0.5">Hanya menampilkan Komputer yang belum masuk panel lain.</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onclick="selectMatchingLocationInPanel('panelKomputerChecklist')"
+                  class="min-h-[38px] px-3 py-1.5 text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition"
+                >
+                  + Sama Lokasi
+                </button>
+                <input
+                  type="text"
+                  id="filterPanelKomputerInput"
+                  oninput="filterChecklist('panelKomputerChecklist', this.value)"
+                  placeholder="Cari komputer..."
+                  class="min-h-[38px] px-3 py-1.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 w-40 sm:w-52"
+                />
+              </div>
+            </div>
+            <div
+              id="panelKomputerChecklist"
+              onchange="updatePanelSelectedCounter()"
+              class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2.5 sm:p-3 bg-slate-50 rounded-xl border border-slate-200"
+            ></div>
+          </div>
+
+          <!-- Komponen Tambahan di Dalam Panel -->
+          <div class="pt-2 border-t border-slate-100">
             <label class="block text-sm font-bold text-slate-700 mb-1.5">Komponen Tambahan di Dalam Panel</label>
             <div class="flex gap-2">
               <input
@@ -2268,19 +2291,22 @@
     }
 
     // =========================================================
-    // FITUR KHUSUS PANEL (COUNTER, LOKASI SAMA & KOMPONEN)
+    // FITUR KHUSUS PANEL (TERPISAH SWITCH & KOMPUTER)
     // =========================================================
     function updatePanelSelectedCounter() {
-      const counterEl = document.getElementById('panelSelectedCounter');
-      if (!counterEl) return;
-      const count = getCheckedValues('panelDevicesChecklist').length;
-      counterEl.textContent = `${count} terpilih`;
+      const switchCount = getCheckedValues('panelSwitchChecklist').length;
+      const komputerCount = getCheckedValues('panelKomputerChecklist').length;
+
+      const switchCounterEl = document.getElementById('panelSwitchCounter');
+      const komputerCounterEl = document.getElementById('panelKomputerCounter');
+      if (switchCounterEl) switchCounterEl.textContent = `${switchCount} terpilih`;
+      if (komputerCounterEl) komputerCounterEl.textContent = `${komputerCount} terpilih`;
     }
 
-    function getPanelCandidates(editingDevice = currentEditingDevice, initialSelectedIds = null) {
-      const allowedInPanel = ['Switch', 'Komputer', 'UPS', 'Lainnya'];
-      const currentChecked = getCheckedValues('panelDevicesChecklist');
-      const selectedPanelIds = new Set(
+    function getAvailablePanelCategoryDevices(targetCategory, editingDevice = currentEditingDevice, initialSelectedIds = null) {
+      const checklistId = targetCategory === 'Switch' ? 'panelSwitchChecklist' : 'panelKomputerChecklist';
+      const currentChecked = getCheckedValues(checklistId);
+      const selectedIds = new Set(
         Array.isArray(initialSelectedIds)
           ? initialSelectedIds
           : currentChecked.length > 0
@@ -2288,10 +2314,7 @@
             : (editingDevice?.panel_devices || [])
       );
 
-      const showAlreadyInOtherPanel = Boolean(
-        document.getElementById('showAssignedPanelUnitsToggle')?.checked
-      );
-
+      // Kumpulkan semua perangkat yang sudah terpasang di panel lain
       const assignedToOtherPanelIds = new Set();
       devices.forEach((d) => {
         if (d.category === 'Panel' && d.id !== editingDevice?.id && d.status !== 'Disposal') {
@@ -2306,21 +2329,17 @@
       return devices
         .filter((d) => {
           if (d.id === editingDevice?.id) return false;
-          if (!allowedInPanel.includes(d.category)) return false;
-          if (d.status === 'Disposal' && !selectedPanelIds.has(d.id)) return false;
-          if (!showAlreadyInOtherPanel && assignedToOtherPanelIds.has(d.id) && !selectedPanelIds.has(d.id)) {
-            return false;
-          }
+          if (d.category !== targetCategory) return false;
+          if (d.status === 'Disposal' && !selectedIds.has(d.id)) return false;
+          // Switch / Komputer yang sudah masuk ke panel lain tidak ditampilkan lagi
+          if (assignedToOtherPanelIds.has(d.id) && !selectedIds.has(d.id)) return false;
           return true;
         })
         .sort((a, b) => {
           const aSameLoc = currentLocation && String(a.location || '').toLowerCase() === currentLocation ? 0 : 1;
           const bSameLoc = currentLocation && String(b.location || '').toLowerCase() === currentLocation ? 0 : 1;
           if (aSameLoc !== bSameLoc) return aSameLoc - bSameLoc;
-          return (
-            a.category.localeCompare(b.category) ||
-            String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true })
-          );
+          return String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true });
         });
     }
 
@@ -2328,25 +2347,42 @@
       const secPnl = document.getElementById('sectionPanel');
       if (!secPnl || secPnl.classList.contains('hidden')) return;
 
-      const currentSelected = getCheckedValues('panelDevicesChecklist');
-      const candidates = getPanelCandidates(currentEditingDevice, currentSelected);
-      const hintEl = document.getElementById('panelCandidatesHint');
-      if (hintEl) {
-        hintEl.textContent = `${candidates.length} perangkat kandidat ditampilkan (unit lokasi sama diprioritaskan di atas).`;
-      }
+      const selectedSwitches = getCheckedValues('panelSwitchChecklist');
+      const selectedKomputers = getCheckedValues('panelKomputerChecklist');
+
+      const availableSwitches = getAvailablePanelCategoryDevices('Switch', currentEditingDevice, selectedSwitches);
+      const availableKomputers = getAvailablePanelCategoryDevices('Komputer', currentEditingDevice, selectedKomputers);
+
+      document.getElementById('availablePanelSwitchHint').textContent =
+        `${availableSwitches.length} Switch tersedia (yang sudah di panel lain disembunyikan).`;
+      document.getElementById('availablePanelKomputerHint').textContent =
+        `${availableKomputers.length} Komputer tersedia (yang sudah di panel lain disembunyikan).`;
+
       renderChecklist(
-        'panelDevicesChecklist',
-        candidates,
-        currentSelected,
-        true,
-        'Tidak ada perangkat kandidat yang tersedia. Centang "Tampilkan unit yang sudah ada di panel lain" bila ingin memindahkan unit.'
+        'panelSwitchChecklist',
+        availableSwitches,
+        selectedSwitches,
+        false,
+        'Semua Switch sudah masuk ke panel atau belum ada unit Switch baru.'
       );
-      const q = document.getElementById('filterPanelInput')?.value || '';
-      if (q) filterChecklist('panelDevicesChecklist', q);
+      renderChecklist(
+        'panelKomputerChecklist',
+        availableKomputers,
+        selectedKomputers,
+        false,
+        'Semua Komputer sudah masuk ke panel atau belum ada unit Komputer baru.'
+      );
+
+      const qSwitch = document.getElementById('filterPanelSwitchInput')?.value || '';
+      if (qSwitch) filterChecklist('panelSwitchChecklist', qSwitch);
+
+      const qKom = document.getElementById('filterPanelKomputerInput')?.value || '';
+      if (qKom) filterChecklist('panelKomputerChecklist', qKom);
+
       updatePanelSelectedCounter();
     }
 
-    function selectMatchingLocationInPanel() {
+    function selectMatchingLocationInPanel(containerId) {
       const loc = String(document.getElementById('fieldLocation')?.value || '')
         .trim()
         .toLowerCase();
@@ -2356,7 +2392,7 @@
       }
 
       let added = 0;
-      document.querySelectorAll('#panelDevicesChecklist label').forEach((label) => {
+      document.querySelectorAll(`#${containerId} label`).forEach((label) => {
         const meta = label.getAttribute('data-search') || '';
         const cb = label.querySelector('input[type="checkbox"]');
         if (cb && !label.classList.contains('hidden') && meta.includes(loc) && !cb.checked) {
@@ -2626,23 +2662,33 @@
 
       if (cat === 'Panel') {
         const selectedPanelIds = editingDevice?.panel_devices || [];
-        const showToggle = document.getElementById('showAssignedPanelUnitsToggle');
-        if (showToggle) showToggle.checked = false;
 
-        const panelCandidates = getPanelCandidates(editingDevice, selectedPanelIds);
-        const hintEl = document.getElementById('panelCandidatesHint');
-        if (hintEl) {
-          hintEl.textContent = `${panelCandidates.length} perangkat kandidat ditampilkan (unit lokasi sama diprioritaskan di atas).`;
-        }
+        const availableSwitches = getAvailablePanelCategoryDevices('Switch', editingDevice, selectedPanelIds);
+        const availableKomputers = getAvailablePanelCategoryDevices('Komputer', editingDevice, selectedPanelIds);
 
-        document.getElementById('filterPanelInput').value = '';
+        document.getElementById('availablePanelSwitchHint').textContent =
+          `${availableSwitches.length} Switch tersedia (yang sudah di panel lain disembunyikan).`;
+        document.getElementById('availablePanelKomputerHint').textContent =
+          `${availableKomputers.length} Komputer tersedia (yang sudah di panel lain disembunyikan).`;
+
+        document.getElementById('filterPanelSwitchInput').value = '';
+        document.getElementById('filterPanelKomputerInput').value = '';
+
         renderChecklist(
-          'panelDevicesChecklist',
-          panelCandidates,
+          'panelSwitchChecklist',
+          availableSwitches,
           selectedPanelIds,
-          true,
-          'Tidak ada perangkat kandidat yang tersedia. Centang "Tampilkan unit yang sudah ada di panel lain" bila ingin memindahkan unit.'
+          false,
+          'Semua Switch sudah masuk ke panel atau belum ada unit Switch baru.'
         );
+        renderChecklist(
+          'panelKomputerChecklist',
+          availableKomputers,
+          selectedPanelIds,
+          false,
+          'Semua Komputer sudah masuk ke panel atau belum ada unit Komputer baru.'
+        );
+
         updatePanelSelectedCounter();
         tempManualItems = [...(editingDevice?.panel_manual_items || [])];
         renderManualItemsTags();
@@ -2758,7 +2804,10 @@
         notes: document.getElementById('fieldNotes').value.trim(),
         connected_monitors: category === 'Komputer' ? getCheckedValues('monitorChecklist') : [],
         connected_printers: category === 'Komputer' ? getCheckedValues('printerChecklist') : [],
-        panel_devices: category === 'Panel' ? getCheckedValues('panelDevicesChecklist') : [],
+        panel_devices:
+          category === 'Panel'
+            ? [...getCheckedValues('panelSwitchChecklist'), ...getCheckedValues('panelKomputerChecklist')]
+            : [],
         panel_manual_items: category === 'Panel' ? tempManualItems : [],
         ups_status: category === 'Komputer' || category === 'Panel' ? document.getElementById('fieldUpsStatus').value : '',
         ups_id: category === 'Komputer' || category === 'Panel' ? document.getElementById('fieldUpsId').value || null : null
