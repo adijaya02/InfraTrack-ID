@@ -125,7 +125,7 @@
 
     <!-- Kotak Statistik Interaktif -->
     <section class="grid grid-cols-4 sm:grid-cols-4 xl:grid-cols-8 gap-2 sm:gap-4">
-      <button onclick="applyStatShortcut('ONLY_KOMPUTER')" id="card-ONLY_KOMPUTER" class="stat-card text-left bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 hover:border-sky-400 transition shadow-2xs sm:shadow-sm active:scale-[0.98]">
+      <button onclick="applyStatShortcut('ONLY_KOMPUTER')" id="card-ONLY_KOMPUTER" class="stat-card text-left bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 hover:border-sky-400 transition shadow-2xs sm:shadow-sm active:scale-[0.98] ring-2 ring-indigo-500 bg-indigo-50/40">
         <div class="flex items-center justify-between text-slate-600 text-[11px] sm:text-sm font-semibold gap-1">
           <span class="truncate">Komputer</span>
           <i data-lucide="monitor-smartphone" class="w-4 h-4 sm:w-5 sm:h-5 text-sky-600 shrink-0 hidden sm:block"></i>
@@ -185,7 +185,7 @@
           <i data-lucide="alert-octagon" class="w-4 h-4 sm:w-5 sm:h-5 text-rose-600 shrink-0 hidden sm:block"></i>
         </div>
         <p id="statRusak" class="text-xl sm:text-3xl font-extrabold text-rose-600 mt-0.5 sm:mt-1.5">0</p>
-        <p class="text-[11px] text-slate-500 mt-1 truncate hidden sm:block">Semua kategori</p>
+        <p class="text-[11px] text-slate-500 mt-1 truncate hidden sm:block">Per kategori</p>
       </button>
 
       <button onclick="applyStatShortcut('DISPOSAL')" id="card-DISPOSAL" class="stat-card text-left bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 hover:border-slate-500 transition shadow-2xs sm:shadow-sm active:scale-[0.98]">
@@ -794,7 +794,7 @@
 
     let devices = [];
     let mainTab = 'UTAMA';
-    let subCategory = 'Semua';
+    let subCategory = 'Komputer';
     let quickFilter = 'ALL';
     let tempManualItems = [];
     let currentEditingDevice = null;
@@ -987,17 +987,17 @@
     function updateResetButtonVisibility() {
       const hasSearch = Boolean(document.getElementById('searchInput').value.trim());
       const hasFilter =
-        mainTab !== 'UTAMA' || subCategory !== 'Semua' || quickFilter !== 'ALL' || hasSearch;
+        mainTab !== 'UTAMA' || subCategory !== 'Komputer' || quickFilter !== 'ALL' || hasSearch;
       document.getElementById('resetFilterBtn').classList.toggle('hidden', !hasFilter);
     }
 
     function resetAllFilters() {
       mainTab = 'UTAMA';
-      subCategory = 'Semua';
+      subCategory = 'Komputer';
       quickFilter = 'ALL';
       document.getElementById('searchInput').value = '';
       document.getElementById('clearSearchBtn').classList.add('hidden');
-      highlightStatCard('');
+      highlightStatCard('ONLY_KOMPUTER');
       updateResetButtonVisibility();
       renderSubCategoryTabs();
       renderViews();
@@ -1074,6 +1074,22 @@
       }
     }
 
+    function getVisibleCategoriesForCurrentMode() {
+      const baseList = getBaseListForCurrentTab();
+      if (mainTab === 'UTAMA') return [...PRIMARY_CATEGORIES];
+      if (mainTab === 'PENDUKUNG') return [...SUPPORT_CATEGORIES];
+
+      const nonEmpty = ALL_CATEGORIES.filter((cat) => baseList.some((d) => d.category === cat));
+      return nonEmpty.length > 0 ? nonEmpty : [...ALL_CATEGORIES];
+    }
+
+    function ensureSingleCategorySelected() {
+      const availableCats = getVisibleCategoriesForCurrentMode();
+      if (!availableCats.includes(subCategory)) {
+        subCategory = availableCats[0] || 'Komputer';
+      }
+    }
+
     function applyStatShortcut(shortcut) {
       highlightStatCard(shortcut);
 
@@ -1087,28 +1103,28 @@
         quickFilter = 'ALL';
       } else if (shortcut === 'PENDUKUNG') {
         mainTab = 'PENDUKUNG';
-        subCategory = 'Semua';
+        subCategory = 'Monitor';
         quickFilter = 'ALL';
       } else if (shortcut === 'NO_UPS') {
         mainTab = 'UTAMA';
-        subCategory = 'Semua';
+        subCategory = 'Komputer';
         quickFilter = 'NO_UPS';
       } else if (shortcut === 'UPS_BROKEN') {
         mainTab = 'UTAMA';
-        subCategory = 'Semua';
+        subCategory = 'Komputer';
         quickFilter = 'UPS_BROKEN';
       } else if (shortcut === 'SERVICE') {
         mainTab = 'SERVICE';
-        subCategory = 'Semua';
         quickFilter = 'ALL';
+        ensureSingleCategorySelected();
       } else if (shortcut === 'RUSAK') {
         mainTab = 'ALL_ACTIVE';
-        subCategory = 'Semua';
         quickFilter = 'RUSAK';
+        ensureSingleCategorySelected();
       } else if (shortcut === 'DISPOSAL') {
         mainTab = 'DISPOSAL';
-        subCategory = 'Semua';
         quickFilter = 'ALL';
+        ensureSingleCategorySelected();
       }
 
       updateResetButtonVisibility();
@@ -1192,27 +1208,16 @@
     function renderSubCategoryTabs() {
       const container = document.getElementById('subCategoryTabs');
       const baseList = getBaseListForCurrentTab();
+      const cats = getVisibleCategoriesForCurrentMode();
 
-      let cats = ['Semua', ...ALL_CATEGORIES];
-      if (mainTab === 'UTAMA') cats = ['Semua', ...PRIMARY_CATEGORIES];
-      if (mainTab === 'PENDUKUNG') cats = ['Semua', ...SUPPORT_CATEGORIES];
+      if (!cats.includes(subCategory)) {
+        subCategory = cats[0] || 'Komputer';
+      }
 
       let html = cats
         .map((cat) => {
-          const count = cat === 'Semua' ? baseList.length : baseList.filter((d) => d.category === cat).length;
-          if ((mainTab === 'SERVICE' || mainTab === 'DISPOSAL' || mainTab === 'ALL_ACTIVE') && cat !== 'Semua' && count === 0) {
-            return '';
-          }
-
+          const count = baseList.filter((d) => d.category === cat).length;
           const active = subCategory === cat && quickFilter !== 'UNASSIGNED' && quickFilter !== 'LOAN_SPARE';
-          let label = cat;
-          if (cat === 'Semua') {
-            if (mainTab === 'UTAMA') label = 'Semua Utama';
-            else if (mainTab === 'PENDUKUNG') label = 'Semua Pendukung';
-            else if (mainTab === 'SERVICE') label = 'Semua Service';
-            else if (mainTab === 'DISPOSAL') label = 'Semua Disposal';
-            else if (mainTab === 'ALL_ACTIVE') label = 'Semua Rusak';
-          }
 
           return `
             <button
@@ -1223,14 +1228,15 @@
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }"
             >
-              <span>${label}</span>
+              <span>${cat}</span>
               <span class="px-2 py-0.5 rounded-full text-xs font-bold ${active ? 'bg-indigo-500 text-white' : 'bg-white text-slate-700'}">${count}</span>
             </button>
           `;
         })
         .join('');
 
-      const loanSpareCount = baseList.filter((d) => d.loan_type === 'SPARE' || d.loan_type === 'PINJAMAN').length;
+      const categoryScopedList = baseList.filter((d) => d.category === subCategory);
+      const loanSpareCount = categoryScopedList.filter((d) => d.loan_type === 'SPARE' || d.loan_type === 'PINJAMAN').length;
       if (loanSpareCount > 0 || quickFilter === 'LOAN_SPARE') {
         const activeLoan = quickFilter === 'LOAN_SPARE';
         html += `
@@ -1249,7 +1255,7 @@
       }
 
       if (mainTab === 'PENDUKUNG') {
-        const unassignedCount = baseList.filter(isPeripheralUnassigned).length;
+        const unassignedCount = categoryScopedList.filter(isPeripheralUnassigned).length;
         const activeUnassigned = quickFilter === 'UNASSIGNED';
         html += `
           <button
@@ -1275,7 +1281,6 @@
       if (mainTab === 'UTAMA' && quickFilter === 'ALL') {
         if (cat === 'Komputer') highlightStatCard('ONLY_KOMPUTER');
         else if (cat === 'Panel') highlightStatCard('ONLY_PANEL');
-        else highlightStatCard('');
       }
       updateResetButtonVisibility();
       renderSubCategoryTabs();
@@ -1480,7 +1485,7 @@
       return baseList.filter((d) => {
         const isPrimary = PRIMARY_CATEGORIES.includes(d.category);
 
-        if (subCategory !== 'Semua' && d.category !== subCategory) return false;
+        if (d.category !== subCategory) return false;
 
         if (quickFilter === 'RUSAK' && d.status !== 'Rusak') return false;
         if (quickFilter === 'NO_UPS') {
@@ -1569,16 +1574,7 @@
       }
 
       if (filtered.length === 0) {
-        let emptyMsg = 'Tidak ada data perangkat yang sesuai filter.';
-        if (mainTab === 'UTAMA') {
-          emptyMsg = 'Belum ada data Komputer atau Panel yang sesuai. Tekan "+ Tambah Unit" untuk menambahkan.';
-        } else if (mainTab === 'PENDUKUNG') {
-          emptyMsg = 'Belum ada data barang pendukung (Monitor, Printer, Switch, UPS, Lainnya).';
-        } else if (mainTab === 'SERVICE') {
-          emptyMsg = 'Tidak ada perangkat yang sedang diservice saat ini.';
-        } else if (mainTab === 'DISPOSAL') {
-          emptyMsg = 'Belum ada data barang disposal.';
-        }
+        const emptyMsg = `Tidak ada data ${escapeHtml(subCategory)} yang sesuai filter. Tekan "+ Tambah Unit" untuk menambahkan.`;
 
         const colSpan = mainTab === 'UTAMA' ? 8 : 7;
         tbody.innerHTML = `
@@ -2314,7 +2310,6 @@
             : (editingDevice?.panel_devices || [])
       );
 
-      // Kumpulkan semua perangkat yang sudah terpasang di panel lain
       const assignedToOtherPanelIds = new Set();
       devices.forEach((d) => {
         if (d.category === 'Panel' && d.id !== editingDevice?.id && d.status !== 'Disposal') {
@@ -2331,7 +2326,6 @@
           if (d.id === editingDevice?.id) return false;
           if (d.category !== targetCategory) return false;
           if (d.status === 'Disposal' && !selectedIds.has(d.id)) return false;
-          // Switch / Komputer yang sudah masuk ke panel lain tidak ditampilkan lagi
           if (assignedToOtherPanelIds.has(d.id) && !selectedIds.has(d.id)) return false;
           return true;
         })
@@ -2754,11 +2748,7 @@
         document.getElementById('modalTitle').textContent = 'Tambah Perangkat Baru';
         document.getElementById('fieldId').value = '';
         document.getElementById('fieldCode').value = '';
-        if (subCategory !== 'Semua') {
-          document.getElementById('fieldCategory').value = subCategory;
-        } else {
-          document.getElementById('fieldCategory').value = mainTab === 'PENDUKUNG' ? 'Monitor' : 'Komputer';
-        }
+        document.getElementById('fieldCategory').value = subCategory || 'Komputer';
         document.getElementById('fieldStatus').value =
           mainTab === 'SERVICE' ? 'Service' : mainTab === 'DISPOSAL' ? 'Disposal' : 'Normal';
         document.getElementById('fieldLoanType').value = 'TETAP';
