@@ -362,11 +362,11 @@
               type="text"
               id="fieldCode"
               oninput="onCodeInput()"
-              placeholder="Contoh: PCRMY001 / MNRMY001"
+              placeholder="Kosongkan jika TANPA LABEL"
               class="w-full min-h-[48px] px-3.5 py-2.5 text-base sm:text-lg font-extrabold tracking-wider text-indigo-950 bg-indigo-50/50 border-2 border-indigo-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 uppercase font-mono"
             />
             <p id="autoCategoryHint" class="text-xs text-slate-500 mt-1">
-              Awalan PCRMY, MNRMY, PRRMY, SWRMY otomatis memilih kategori.
+              Kosongkan jika perangkat tidak berlabel (kode unik otomatis dibuat).
             </p>
           </div>
         </div>
@@ -810,6 +810,40 @@
         .replace(/'/g, '&#39;');
     }
 
+    function isNoLabelCode(code) {
+      const c = String(code || '').trim().toUpperCase();
+      return !c || c === '-' || c === 'TANPA LABEL' || c === 'TANPA KODE' || c.startsWith('NOLBL-') || c.startsWith('TMP-');
+    }
+
+    function formatDisplayCode(code) {
+      return isNoLabelCode(code) ? 'TANPA LABEL' : String(code || '').trim().toUpperCase();
+    }
+
+    function generateUniqueNoLabelCode(category = 'DEV', excludeDeviceId = null) {
+      const tagMap = {
+        Komputer: 'KOM',
+        Panel: 'PNL',
+        Monitor: 'MON',
+        Printer: 'PRT',
+        Switch: 'SWT',
+        UPS: 'UPS',
+        Lainnya: 'LNY'
+      };
+      const tag = tagMap[category] || 'DEV';
+      const prefix = `NOLBL-${tag}-`;
+      const used = new Set(
+        devices
+          .filter((d) => d.id !== excludeDeviceId)
+          .map((d) => String(d.code || '').trim().toUpperCase())
+      );
+
+      let idx = 1;
+      while (used.has(`${prefix}${String(idx).padStart(3, '0')}`)) {
+        idx += 1;
+      }
+      return `${prefix}${String(idx).padStart(3, '0')}`;
+    }
+
     function getStatusLabel(status) {
       if (status === 'Service') return 'Sedang Diservice';
       if (status === 'Disposal') return 'Barang Disposal';
@@ -845,7 +879,7 @@
 
     function detectCategoryFromCode(rawCode) {
       const cleaned = String(rawCode || '').trim().toUpperCase();
-      if (!cleaned) return null;
+      if (!cleaned || isNoLabelCode(cleaned)) return null;
       for (const rule of CODE_PREFIX_RULES) {
         if (rule.prefixes.some((prefix) => cleaned.startsWith(prefix))) {
           return rule.category;
@@ -910,7 +944,7 @@
 
       if ((oldDev.ups_status || '') !== (newPayload.ups_status || '') || (oldDev.ups_id || '') !== (newPayload.ups_id || '')) {
         const upsObj = newPayload.ups_id ? getDeviceById(newPayload.ups_id) : null;
-        const upsText = upsObj ? ` (${upsObj.code || upsObj.name})` : '';
+        const upsText = upsObj ? ` (${formatDisplayCode(upsObj.code)} - ${upsObj.name})` : '';
         logs.push({
           action_type: 'UPS',
           summary: `Status UPS menjadi "${normalizeUpsStatus(newPayload.ups_status, newPayload.category)}"${upsText}`
@@ -951,7 +985,7 @@
 
     function copyCodeText(event, code) {
       if (event) event.stopPropagation();
-      if (!code || code === '-') return;
+      if (isNoLabelCode(code)) return;
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(code).then(() => {
@@ -1294,41 +1328,51 @@
     function getDeviceLabelById(id) {
       const found = getDeviceById(id);
       if (!found) return null;
-      return found.code ? `${found.code} (${found.name})` : found.name;
+      return `${formatDisplayCode(found.code)} (${found.name})`;
     }
 
+    // Deduplikasi berdasarkan host.id agar 1 perangkat tidak muncul ganda,
+    // sementara jika membackup 2 perangkat berbeda tetap tampil masing-masing.
     function getSupportParents(device) {
-      const parents = [];
+      const parentMap = new Map();
+
+      function addParent(host, relation) {
+        if (!host || !host.id) return;
+        if (!parentMap.has(host.id)) {
+          parentMap.set(host.id, { host, relation });
+        }
+      }
 
       if (device.category === 'Monitor') {
         devices
           .filter((d) => d.category === 'Komputer' && (d.connected_monitors || []).includes(device.id))
-          .forEach((pc) => parents.push({ relation: 'Terhubung ke Komputer', host: pc }));
+          .forEach((pc) => addParent(pc, 'Terhubung ke Komputer'));
       }
 
       if (device.category === 'Printer') {
         devices
           .filter((d) => d.category === 'Komputer' && (d.connected_printers || []).includes(device.id))
-          .forEach((pc) => parents.push({ relation: 'Terhubung ke Komputer', host: pc }));
+          .forEach((pc) => addParent(pc, 'Terhubung ke Komputer'));
       }
 
       if (device.category === 'UPS') {
         devices
           .filter((d) => PRIMARY_CATEGORIES.includes(d.category) && d.ups_id === device.id)
-          .forEach((host) => parents.push({ relation: `Backup Daya (${host.category})`, host }));
+          .forEach((host) => addParent(host, `Backup Daya (${host.category})`));
       }
 
       devices
         .filter((d) => d.category === 'Panel' && (d.panel_devices || []).includes(device.id))
-        .forEach((pnl) => parents.push({ relation: 'Terpasang di Dalam Panel', host: pnl }));
+        .forEach((pnl) => addParent(pnl, 'Terpasang di Dalam Panel'));
 
-      return parents;
+      return Array.from(parentMap.values());
     }
 
     function renderCodeChip(item, queryLower, accentBg, accentBorder, accentText) {
-      const labelText = item.code || item.name;
+      const labelText = formatDisplayCode(item.code);
       const isMatch =
         queryLower &&
+        !isNoLabelCode(item.code) &&
         (String(item.code || '').toLowerCase().includes(queryLower) ||
           String(item.name || '').toLowerCase().includes(queryLower));
 
@@ -1417,13 +1461,14 @@
       }
 
       const badges = parents.map(({ host }) => {
+        const hostCodeText = formatDisplayCode(host.code);
         if (host.category === 'Panel') {
-          return `<button type="button" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100 transition">Panel: <span class="font-mono font-black bg-indigo-200/80 px-2 py-0.5 rounded-md text-indigo-950">${escapeHtml(host.code || 'PNL')}</span> (${escapeHtml(host.name)})</button>`;
+          return `<button type="button" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100 transition">Panel: <span class="font-mono font-black bg-indigo-200/80 px-2 py-0.5 rounded-md text-indigo-950">${escapeHtml(hostCodeText)}</span> (${escapeHtml(host.name)})</button>`;
         }
         if (device.category === 'UPS') {
-          return `<button type="button" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-amber-50 text-amber-950 border border-amber-200 hover:bg-amber-100 transition">Backup: <span class="font-mono font-black bg-amber-200/80 px-2 py-0.5 rounded-md">${escapeHtml(host.code || host.category)}</span> (${escapeHtml(host.name)})</button>`;
+          return `<button type="button" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-amber-50 text-amber-950 border border-amber-200 hover:bg-amber-100 transition">Backup: <span class="font-mono font-black bg-amber-200/80 px-2 py-0.5 rounded-md">${escapeHtml(hostCodeText)}</span> (${escapeHtml(host.name)})</button>`;
         }
-        return `<button type="button" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 transition"><span class="font-mono font-black bg-emerald-200/80 px-2 py-0.5 rounded-md text-emerald-950">${escapeHtml(host.code || 'PC')}</span> <span>• ${escapeHtml(host.name)}</span></button>`;
+        return `<button type="button" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 transition"><span class="font-mono font-black bg-emerald-200/80 px-2 py-0.5 rounded-md text-emerald-950">${escapeHtml(hostCodeText)}</span> <span>• ${escapeHtml(host.name)}</span></button>`;
       });
 
       return `<div class="flex flex-wrap gap-1.5">${badges.join('')}</div>`;
@@ -1445,9 +1490,9 @@
         badgeClass = 'bg-rose-50 text-rose-800 border-rose-200 font-bold';
       }
 
-      const upsCodeText = upsObj ? (upsObj.code || 'UPS') : '';
+      const upsCodeText = upsObj ? formatDisplayCode(upsObj.code) : '';
       const upsCodeHighlight =
-        upsObj && queryLower && String(upsObj.code || '').toLowerCase().includes(queryLower)
+        upsObj && queryLower && !isNoLabelCode(upsObj.code) && String(upsObj.code || '').toLowerCase().includes(queryLower)
           ? 'bg-amber-300 text-slate-950 border-amber-500 ring-2 ring-amber-400/60'
           : 'text-indigo-950 bg-indigo-100 border-indigo-300';
 
@@ -1516,6 +1561,7 @@
 
         const haystack = [
           d.code,
+          formatDisplayCode(d.code),
           d.name,
           d.category,
           d.location,
@@ -1591,13 +1637,14 @@
       mobileContainer.innerHTML = filtered
         .map((d) => {
           const isPrimary = PRIMARY_CATEGORIES.includes(d.category);
-          const hasCode = Boolean(d.code && d.code !== '-');
-          const codeBadgeHtml = hasCode
-            ? `<span class="font-mono text-sm sm:text-base font-black tracking-wider text-white bg-indigo-600 px-3 py-1 rounded-xl shadow-2xs">${escapeHtml(d.code)}</span>
+          const hasRealCode = !isNoLabelCode(d.code);
+          const displayCode = formatDisplayCode(d.code);
+          const codeBadgeHtml = hasRealCode
+            ? `<span class="font-mono text-sm sm:text-base font-black tracking-wider text-white bg-indigo-600 px-3 py-1 rounded-xl shadow-2xs">${escapeHtml(displayCode)}</span>
                <button type="button" onclick="copyCodeText(event, '${escapeHtml(d.code)}')" title="Salin Kode Aset" class="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 active:bg-indigo-100">
                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                </button>`
-            : `<span class="text-xs font-semibold text-slate-500 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-xl">Tanpa Kode</span>`;
+            : `<span class="text-xs font-bold text-slate-600 bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-xl">${escapeHtml(displayCode)}</span>`;
 
           return `
             <article onclick="openDetailModal('${d.id}')" class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-3.5 sm:p-5 space-y-2.5 cursor-pointer active:bg-slate-50">
@@ -1662,14 +1709,15 @@
       tbody.innerHTML = filtered
         .map((d) => {
           const isPrimary = PRIMARY_CATEGORIES.includes(d.category);
-          const hasCode = Boolean(d.code && d.code !== '-');
+          const hasRealCode = !isNoLabelCode(d.code);
+          const displayCode = formatDisplayCode(d.code);
           const codeCellHtml = `
             <td class="py-4 px-6 whitespace-nowrap">
               ${
-                hasCode
+                hasRealCode
                   ? `<div class="inline-flex items-center gap-1.5">
                       <span class="font-mono text-base xl:text-lg font-black tracking-wider text-indigo-950 bg-indigo-100/90 border-2 border-indigo-300 px-3.5 py-1.5 rounded-xl shadow-2xs group-hover:bg-indigo-600 group-hover:text-white group-hover:border-indigo-600 transition">
-                        ${escapeHtml(d.code)}
+                        ${escapeHtml(displayCode)}
                       </span>
                       <button
                         type="button"
@@ -1680,7 +1728,7 @@
                         <i data-lucide="copy" class="w-4 h-4"></i>
                       </button>
                     </div>`
-                  : `<span class="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-500 bg-slate-100 border border-slate-200">Tanpa Kode</span>`
+                  : `<span class="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 border border-slate-300">${escapeHtml(displayCode)}</span>`
               }
             </td>
           `;
@@ -1785,7 +1833,7 @@
       if (!device) return;
 
       if (newStatus === 'Disposal') {
-        const ok = confirm(`Pindahkan ${device.code || device.name} ke Barang Disposal?`);
+        const ok = confirm(`Pindahkan ${formatDisplayCode(device.code)} (${device.name}) ke Barang Disposal?`);
         if (!ok) return;
       }
 
@@ -1814,7 +1862,7 @@
         if (!document.getElementById('detailModal').classList.contains('hidden')) {
           openDetailModal(deviceId);
         }
-        showToast(`${device.code || device.name} diubah menjadi "${getStatusLabel(newStatus)}".`);
+        showToast(`${formatDisplayCode(device.code)} (${device.name}) diubah menjadi "${getStatusLabel(newStatus)}".`);
       } catch (err) {
         alert(`Error: ${err.message}`);
       }
@@ -1825,7 +1873,7 @@
       if (!device) return;
 
       const jenisLabel = getLoanTypeLabel(device.loan_type) || 'Unit Sementara';
-      const ok = confirm(`Tandai ${device.code || device.name} sebagai sudah dikembalikan / selesai dipakai (${jenisLabel}) dan ubah status menjadi Standby?`);
+      const ok = confirm(`Tandai ${formatDisplayCode(device.code)} (${device.name}) sebagai sudah dikembalikan / selesai dipakai (${jenisLabel}) dan ubah status menjadi Standby?`);
       if (!ok) return;
 
       try {
@@ -1857,21 +1905,22 @@
         if (!document.getElementById('detailModal').classList.contains('hidden')) {
           openDetailModal(deviceId);
         }
-        showToast(`${device.code || device.name} ditandai kembali dan berstatus Standby.`);
+        showToast(`${formatDisplayCode(device.code)} (${device.name}) ditandai kembali dan berstatus Standby.`);
       } catch (err) {
         alert(`Error: ${err.message}`);
       }
     }
 
     function renderDetailSubCard(item, relationBadge = '') {
-      const hasCode = Boolean(item.code && item.code !== '-');
+      const hasRealCode = !isNoLabelCode(item.code);
+      const displayCode = formatDisplayCode(item.code);
       return `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 bg-slate-50 rounded-xl border border-slate-200">
           <div class="min-w-0 space-y-1.5">
             <div class="flex items-center gap-2 flex-wrap">
               ${
-                hasCode
-                  ? `<span class="font-mono text-sm sm:text-base font-black tracking-wider text-white bg-indigo-600 px-3 py-1 rounded-xl shadow-2xs">${escapeHtml(item.code)}</span>
+                hasRealCode
+                  ? `<span class="font-mono text-sm sm:text-base font-black tracking-wider text-white bg-indigo-600 px-3 py-1 rounded-xl shadow-2xs">${escapeHtml(displayCode)}</span>
                      <button
                        type="button"
                        onclick="copyCodeText(event, '${escapeHtml(item.code)}')"
@@ -1880,7 +1929,7 @@
                      >
                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                      </button>`
-                  : `<span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-200 text-slate-600">Tanpa Kode</span>`
+                  : `<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700">${escapeHtml(displayCode)}</span>`
               }
               <span class="text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-slate-200/80 text-slate-700">${escapeHtml(item.category)}</span>
               ${getStatusBadgeHtml(item.status)}
@@ -1967,10 +2016,11 @@
       if (!device) return;
 
       const isPrimary = PRIMARY_CATEGORIES.includes(device.category);
-      const hasCode = Boolean(device.code && device.code !== '-');
+      const hasRealCode = !isNoLabelCode(device.code);
+      const displayCode = formatDisplayCode(device.code);
 
-      document.getElementById('detailCode').textContent = hasCode ? device.code : 'TANPA KODE';
-      document.getElementById('detailCopyBtn').classList.toggle('hidden', !hasCode);
+      document.getElementById('detailCode').textContent = displayCode;
+      document.getElementById('detailCopyBtn').classList.toggle('hidden', !hasRealCode);
       document.getElementById('detailCopyBtn').onclick = (e) => copyCodeText(e, device.code);
       document.getElementById('detailCategory').textContent = device.category;
       document.getElementById('detailStatusBadge').innerHTML = getStatusBadgeHtml(device.status);
@@ -2224,8 +2274,19 @@
       const codeInput = document.getElementById('fieldCode');
       const categorySelect = document.getElementById('fieldCategory');
       const hintEl = document.getElementById('autoCategoryHint');
-      const detected = detectCategoryFromCode(codeInput.value);
+      const rawVal = codeInput.value.trim();
 
+      if (!rawVal) {
+        hintEl.textContent = 'Kosongkan jika perangkat tidak berlabel (kode unik otomatis dibuat).';
+        return;
+      }
+
+      if (isNoLabelCode(rawVal)) {
+        hintEl.innerHTML = `<span class="text-slate-600 font-semibold">Akan disimpan sebagai TANPA LABEL dengan kode unik otomatis.</span>`;
+        return;
+      }
+
+      const detected = detectCategoryFromCode(rawVal);
       if (detected) {
         hintEl.innerHTML = `<span class="text-indigo-700 font-semibold">Kategori terdeteksi otomatis: ${escapeHtml(detected)}</span>`;
         if (categorySelect.value !== detected) {
@@ -2240,7 +2301,7 @@
     function generateNextCode(category) {
       const prefix = PREFIX_MAP[category] || 'DEV';
       const existingNums = devices
-        .filter((d) => d.code && d.code.toUpperCase().startsWith(prefix))
+        .filter((d) => d.code && !isNoLabelCode(d.code) && d.code.toUpperCase().startsWith(prefix))
         .map((d) => parseInt(d.code.replace(/[^0-9]/g, ''), 10))
         .filter((n) => !isNaN(n));
       const nextNum = existingNums.length > 0 ? Math.max(...existingNums) + 1 : 1;
@@ -2270,8 +2331,8 @@
           const tag = showCategoryTag
             ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 shrink-0">${escapeHtml(item.category)}</span>`
             : '';
-          const codeDisplay = item.code ? escapeHtml(item.code) : 'TANPA KODE';
-          const searchMeta = escapeHtml(`${item.code} ${item.name} ${item.category} ${item.location}`.toLowerCase());
+          const codeDisplay = escapeHtml(formatDisplayCode(item.code));
+          const searchMeta = escapeHtml(`${item.code} ${formatDisplayCode(item.code)} ${item.name} ${item.category} ${item.location}`.toLowerCase());
           return `
             <label data-search="${searchMeta}" class="min-h-[46px] flex items-center justify-between gap-2 text-sm text-slate-800 bg-white px-3 py-2 rounded-xl border border-slate-200 cursor-pointer hover:border-indigo-400">
               <span class="flex items-center gap-2.5 min-w-0">
@@ -2476,7 +2537,8 @@
           .map((u) => {
             const usage = getUpsUsageCount(u.id, currentEditingDevice?.id || null);
             const usageText = usage > 0 ? ` • Dipakai ${usage} unit` : ' • Kosong';
-            return `<option value="${u.id}" ${u.id === selectedUpsId ? 'selected' : ''}>[${escapeHtml(u.code || 'UPS')}] ${escapeHtml(u.name)}${usageText}</option>`;
+            const codeText = formatDisplayCode(u.code);
+            return `<option value="${u.id}" ${u.id === selectedUpsId ? 'selected' : ''}>[${escapeHtml(codeText)}] ${escapeHtml(u.name)}${usageText}</option>`;
           })
           .join('');
     }
@@ -2491,7 +2553,7 @@
       const matched = !q
         ? upsSelectCandidates
         : upsSelectCandidates.filter((u) => {
-            const text = `${u.code || ''} ${u.name || ''} ${u.location || ''}`.toLowerCase();
+            const text = `${u.code || ''} ${formatDisplayCode(u.code)} ${u.name || ''} ${u.location || ''}`.toLowerCase();
             return text.includes(q);
           });
 
@@ -2590,7 +2652,7 @@
       const isEdit = Boolean(editingDevice);
 
       if (!isEdit) {
-        document.getElementById('fieldCode').placeholder = `Contoh: ${generateNextCode(cat)}`;
+        document.getElementById('fieldCode').placeholder = `Kosongkan jika TANPA LABEL (${generateNextCode(cat)})`;
       }
 
       const secKom = document.getElementById('sectionKomputer');
@@ -2728,13 +2790,13 @@
 
       currentEditingDevice = deviceId ? getDeviceById(deviceId) : null;
       document.getElementById('autoCategoryHint').textContent =
-        'Awalan PCRMY, MNRMY, PRRMY, SWRMY otomatis memilih kategori.';
+        'Kosongkan jika perangkat tidak berlabel (kode unik otomatis dibuat).';
 
       if (currentEditingDevice) {
-        document.getElementById('modalTitle').textContent = `Edit (${currentEditingDevice.code || currentEditingDevice.name})`;
+        document.getElementById('modalTitle').textContent = `Edit (${formatDisplayCode(currentEditingDevice.code)} - ${currentEditingDevice.name})`;
         document.getElementById('fieldId').value = currentEditingDevice.id;
         document.getElementById('fieldCategory').value = currentEditingDevice.category;
-        document.getElementById('fieldCode').value = currentEditingDevice.code || '';
+        document.getElementById('fieldCode').value = isNoLabelCode(currentEditingDevice.code) ? '' : (currentEditingDevice.code || '');
         document.getElementById('fieldName').value = currentEditingDevice.name;
         document.getElementById('fieldStatus').value = currentEditingDevice.status;
         document.getElementById('fieldLoanType').value = currentEditingDevice.loan_type || 'TETAP';
@@ -2781,10 +2843,23 @@
       const chosenStatus = document.getElementById('fieldStatus').value;
       const prevDevice = id ? getDeviceById(id) : null;
 
+      const rawCodeInput = document.getElementById('fieldCode').value.trim().toUpperCase();
+      let finalCode = rawCodeInput;
+
+      if (isNoLabelCode(rawCodeInput)) {
+        // Pertahankan kode NOLBL- yang sudah ada jika diedit tanpa mengisi kode baru,
+        // atau buat kode NOLBL- unik baru agar kolom code unik di database tidak bentrok.
+        if (prevDevice && String(prevDevice.code || '').toUpperCase().startsWith('NOLBL-')) {
+          finalCode = String(prevDevice.code).trim().toUpperCase();
+        } else {
+          finalCode = generateUniqueNoLabelCode(category, id || null);
+        }
+      }
+
       const payload = {
         id: id || undefined,
         category,
-        code: document.getElementById('fieldCode').value.trim().toUpperCase(),
+        code: finalCode,
         name: document.getElementById('fieldName').value.trim(),
         status: chosenStatus,
         loan_type: document.getElementById('fieldLoanType').value,
@@ -2825,13 +2900,13 @@
         closeModal();
         await fetchDevices();
 
-        const itemLabel = payload.code || payload.name;
+        const itemLabel = `${formatDisplayCode(payload.code)} (${payload.name})`;
         if (chosenStatus === 'Disposal') {
           showToast(`${itemLabel} disimpan ke Barang Disposal.`);
         } else if (chosenStatus === 'Service') {
           showToast(`${itemLabel} disimpan ke Sedang Diservice.`);
         } else if (!id && !PRIMARY_CATEGORIES.includes(category)) {
-          showToast(`${category} (${itemLabel}) disimpan ke Barang Pendukung.`);
+          showToast(`${category} ${itemLabel} disimpan ke Barang Pendukung.`);
         } else {
           showToast(id ? 'Perangkat berhasil diperbarui.' : 'Perangkat baru berhasil disimpan.');
         }
@@ -2845,7 +2920,7 @@
 
     async function deleteDevice(id) {
       const target = getDeviceById(id);
-      const label = target ? `${target.code ? target.code + ' ' : ''}(${target.name})` : id;
+      const label = target ? `${formatDisplayCode(target.code)} (${target.name})` : id;
       if (!confirm(`Hapus perangkat ${label}? Relasi pada perangkat lain juga akan otomatis dibersihkan.`)) return;
 
       try {
@@ -2879,7 +2954,7 @@
         ].join('; ');
 
         return [
-          d.code,
+          formatDisplayCode(d.code),
           d.name,
           d.category,
           getLoanTypeLabel(d.loan_type) || 'Tetap',
