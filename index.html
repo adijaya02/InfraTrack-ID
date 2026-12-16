@@ -167,7 +167,7 @@
           <i data-lucide="zap-off" class="w-4 h-4 sm:w-5 sm:h-5 text-red-600 shrink-0 hidden sm:block"></i>
         </div>
         <p id="statUpsBroken" class="text-xl sm:text-3xl font-extrabold text-red-600 mt-0.5 sm:mt-1.5">0</p>
-        <p class="text-[11px] text-slate-500 mt-1 truncate hidden sm:block">Perlu perbaikan UPS</p>
+        <p class="text-[11px] text-slate-500 mt-1 truncate hidden sm:block">Komputer & Panel</p>
       </button>
 
       <button onclick="applyStatShortcut('SERVICE')" id="card-SERVICE" class="stat-card text-left bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 hover:border-cyan-500 transition shadow-2xs sm:shadow-sm active:scale-[0.98]">
@@ -449,7 +449,6 @@
               </div>
             </div>
 
-            <!-- Panel Pilih Monitor Spare / Pinjaman (Tanpa Memutus Monitor Asli yang Diservice) -->
             <div id="sparePickerMonitor" class="hidden p-3 sm:p-3.5 rounded-2xl bg-amber-50/90 border border-amber-300 space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-extrabold text-amber-950 uppercase tracking-wider">Pasang Monitor Spare / Pinjaman (Monitor Asli Tetap Terhubung)</span>
@@ -505,7 +504,6 @@
               </div>
             </div>
 
-            <!-- Panel Pilih Printer Spare / Pinjaman (Tanpa Memutus Printer Asli yang Diservice) -->
             <div id="sparePickerPrinter" class="hidden p-3 sm:p-3.5 rounded-2xl bg-amber-50/90 border border-amber-300 space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-extrabold text-amber-950 uppercase tracking-wider">Pasang Printer Spare / Pinjaman (Printer Asli Tetap Terhubung)</span>
@@ -577,7 +575,6 @@
               </div>
             </div>
 
-            <!-- Panel Pilih Switch Spare / Pinjaman -->
             <div id="sparePickerSwitch" class="hidden p-3 sm:p-3.5 rounded-2xl bg-amber-50/90 border border-amber-300 space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-extrabold text-amber-950 uppercase tracking-wider">Pasang Switch Spare / Pinjaman (Switch Asli Tetap Terpasang)</span>
@@ -923,7 +920,7 @@
     let quickFilter = 'ALL';
     let tempManualItems = [];
     let currentEditingDevice = null;
-    let pendingSpareUnitUpdates = {}; // Menyimpan penanda SPARE/PINJAMAN untuk unit pendukung yang dipasang sementara
+    let pendingSpareUnitUpdates = {};
     let showAllUpsOptions = false;
     let upsSelectCandidates = [];
 
@@ -1282,7 +1279,7 @@
         quickFilter = 'NO_UPS';
       } else if (shortcut === 'UPS_BROKEN') {
         mainTab = 'UTAMA';
-        subCategory = 'Komputer';
+        subCategory = 'Panel';
         quickFilter = 'UPS_BROKEN';
       } else if (shortcut === 'SERVICE') {
         mainTab = 'SERVICE';
@@ -1303,6 +1300,16 @@
       renderViews();
     }
 
+    function hasBrokenUpsOnPrimaryDevice(device) {
+      if (!PRIMARY_CATEGORIES.includes(device.category)) return false;
+      if (device.ups_status === 'UPS Rusak') return true;
+      if (device.ups_id) {
+        const linkedUps = getDeviceById(device.ups_id);
+        if (linkedUps && linkedUps.status === 'Rusak') return true;
+      }
+      return false;
+    }
+
     function updateStats() {
       const activeDevices = devices.filter((d) => d.status !== 'Disposal');
       const utamaList = activeDevices.filter((d) => PRIMARY_CATEGORIES.includes(d.category));
@@ -1318,11 +1325,8 @@
         (d) => d.ups_status === 'Belum Isi UPS' || d.ups_status === 'Belum Ada UPS' || !d.ups_status
       ).length;
 
-      const upsBrokenCount = activeDevices.filter(
-        (d) =>
-          (d.category === 'UPS' && d.status === 'Rusak') ||
-          (PRIMARY_CATEGORIES.includes(d.category) && d.ups_status === 'UPS Rusak')
-      ).length;
+      // Kotak UPS Rusak HANYA menghitung perangkat utama (Komputer & Panel), tidak menghitung perangkat pendukung
+      const upsBrokenCount = utamaList.filter(hasBrokenUpsOnPrimaryDevice).length;
 
       document.getElementById('statKomputer').textContent = komputerCount;
       document.getElementById('statPanel').textContent = panelCount;
@@ -1691,9 +1695,7 @@
           if (!isPrimary || !noUps) return false;
         }
         if (quickFilter === 'UPS_BROKEN') {
-          const isBrokenUpsUnit = d.category === 'UPS' && d.status === 'Rusak';
-          const hasBrokenUps = isPrimary && d.ups_status === 'UPS Rusak';
-          if (!isBrokenUpsUnit && !hasBrokenUps) return false;
+          if (!isPrimary || !hasBrokenUpsOnPrimaryDevice(d)) return false;
         }
         if (quickFilter === 'LOAN_SPARE') {
           if (d.loan_type !== 'SPARE' && d.loan_type !== 'PINJAMAN') return false;
@@ -2517,10 +2519,6 @@
         .join('');
     }
 
-    // =========================================================
-    // FITUR TAMBAH PERANGKAT PENDUKUNG SPARE / PINJAMAN
-    // (Monitor / Printer / Switch Spare tanpa memutus unit asli)
-    // =========================================================
     function updateKomputerPeripheralCounters() {
       const monCount = getCheckedValues('monitorChecklist').length;
       const prtCount = getCheckedValues('printerChecklist').length;
@@ -2692,9 +2690,6 @@
       );
     }
 
-    // =========================================================
-    // FITUR KHUSUS PANEL (TERPISAH SWITCH & KOMPUTER)
-    // =========================================================
     function updatePanelSelectedCounter() {
       const switchCount = getCheckedValues('panelSwitchChecklist').length;
       const komputerCount = getCheckedValues('panelKomputerChecklist').length;
@@ -3024,7 +3019,6 @@
           }
         });
 
-        // Default tetap hanya monitor yang belum terpasang (plus yang sudah terhubung ke PC ini)
         const availableMonitors = devices.filter(
           (d) =>
             d.category === 'Monitor' &&
@@ -3239,7 +3233,6 @@
           throw new Error(json.error || 'Gagal menyimpan data.');
         }
 
-        // Perbarui status SPARE / PINJAMAN pada unit pendukung (Monitor/Printer/Switch) yang baru dipasangkan
         const allConnectedIds = new Set([
           ...(payload.connected_monitors || []),
           ...(payload.connected_printers || []),
