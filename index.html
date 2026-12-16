@@ -392,7 +392,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1.5">Lokasi / Ruangan *</label>
-            <input type="text" id="fieldLocation" required placeholder="Contoh: Ruang Server Lt. 2" class="w-full min-h-[48px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500" />
+            <input type="text" id="fieldLocation" oninput="refreshPanelChecklistOnly()" required placeholder="Contoh: Ruang Server Lt. 2" class="w-full min-h-[48px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500" />
             <div id="recentLocationsBar" class="flex flex-wrap gap-1.5 mt-1.5"></div>
           </div>
 
@@ -451,22 +451,70 @@
 
         <!-- Section Dinamis: Khusus PANEL -->
         <div id="sectionPanel" class="hidden space-y-4 sm:space-y-5 pt-4 border-t border-slate-200">
-          <div class="space-y-2">
+          <div class="space-y-2.5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <label class="block text-sm font-bold text-slate-700">Perangkat Inventaris di Dalam Panel</label>
-                <p class="text-xs text-slate-500">Centang Switch, Komputer, UPS, atau perangkat di dalam panel.</p>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <label class="block text-sm font-bold text-slate-700">Perangkat Inventaris di Dalam Panel</label>
+                  <span id="panelSelectedCounter" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">0 terpilih</span>
+                </div>
+                <p id="panelCandidatesHint" class="text-xs text-slate-500 mt-0.5">Centang Switch, Komputer, UPS, atau perangkat di dalam panel.</p>
               </div>
-              <input type="text" id="filterPanelInput" oninput="filterChecklist('panelDevicesChecklist', this.value)" placeholder="Cari unit..." class="min-h-[40px] px-3 py-1.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 sm:w-60 shrink-0" />
+              <div class="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onclick="selectMatchingLocationInPanel()"
+                  class="min-h-[38px] px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition"
+                >
+                  + Sama Lokasi
+                </button>
+                <input
+                  type="text"
+                  id="filterPanelInput"
+                  oninput="filterChecklist('panelDevicesChecklist', this.value)"
+                  placeholder="Cari kode, nama, lokasi..."
+                  class="min-h-[38px] px-3 py-1.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 w-44 sm:w-56"
+                />
+              </div>
             </div>
-            <div id="panelDevicesChecklist" class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-56 overflow-y-auto p-2.5 sm:p-3 bg-slate-50 rounded-xl border border-slate-200"></div>
+
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label class="inline-flex items-center gap-2 text-slate-600 font-medium cursor-pointer">
+                <input
+                  type="checkbox"
+                  id="showAssignedPanelUnitsToggle"
+                  onchange="refreshPanelChecklistOnly()"
+                  class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                />
+                <span>Tampilkan unit yang sudah ada di panel lain</span>
+              </label>
+            </div>
+
+            <div
+              id="panelDevicesChecklist"
+              onchange="updatePanelSelectedCounter()"
+              class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-60 overflow-y-auto p-2.5 sm:p-3 bg-slate-50 rounded-xl border border-slate-200"
+            ></div>
           </div>
 
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1.5">Komponen Tambahan di Dalam Panel</label>
             <div class="flex gap-2">
-              <input type="text" id="manualItemInput" onkeydown="if(event.key==='Enter'){event.preventDefault();addManualItem();}" placeholder="MCB, Router ISP, Patch Panel..." class="flex-1 min-h-[46px] px-3.5 py-2 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500" />
+              <input
+                type="text"
+                id="manualItemInput"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();addManualItem();}"
+                placeholder="Ketik komponen (pisahkan koma untuk banyak, misal: MCB 6A, Patch Panel)"
+                class="flex-1 min-h-[46px] px-3.5 py-2 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500"
+              />
               <button type="button" onclick="addManualItem()" class="min-h-[46px] px-4 py-2 text-sm font-bold bg-slate-800 text-white rounded-xl hover:bg-slate-900 shrink-0">Tambah</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 mt-2">
+              <span class="text-[11px] font-semibold text-slate-500 mr-1">Cepat:</span>
+              <button type="button" onclick="quickAddManualItem('MCB')" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200">+ MCB</button>
+              <button type="button" onclick="quickAddManualItem('Patch Panel')" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200">+ Patch Panel</button>
+              <button type="button" onclick="quickAddManualItem('Router ISP')" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200">+ Router ISP</button>
+              <button type="button" onclick="quickAddManualItem('Stop Kontak Rack')" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200">+ Stop Kontak Rack</button>
             </div>
             <div id="manualItemsTags" class="flex flex-wrap gap-2 mt-2.5"></div>
           </div>
@@ -2122,7 +2170,7 @@
       locBar.innerHTML = recentLocations
         .map(
           (loc) =>
-            `<button type="button" onclick="document.getElementById('fieldLocation').value = '${escapeHtml(loc).replace(/'/g, "\\'")}';" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 truncate max-w-[150px]">${escapeHtml(loc)}</button>`
+            `<button type="button" onclick="document.getElementById('fieldLocation').value = '${escapeHtml(loc).replace(/'/g, "\\'")}'; refreshPanelChecklistOnly();" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 truncate max-w-[150px]">${escapeHtml(loc)}</button>`
         )
         .join('');
 
@@ -2219,6 +2267,120 @@
         .join('');
     }
 
+    // =========================================================
+    // FITUR KHUSUS PANEL (COUNTER, LOKASI SAMA & KOMPONEN)
+    // =========================================================
+    function updatePanelSelectedCounter() {
+      const counterEl = document.getElementById('panelSelectedCounter');
+      if (!counterEl) return;
+      const count = getCheckedValues('panelDevicesChecklist').length;
+      counterEl.textContent = `${count} terpilih`;
+    }
+
+    function getPanelCandidates(editingDevice = currentEditingDevice, initialSelectedIds = null) {
+      const allowedInPanel = ['Switch', 'Komputer', 'UPS', 'Lainnya'];
+      const currentChecked = getCheckedValues('panelDevicesChecklist');
+      const selectedPanelIds = new Set(
+        Array.isArray(initialSelectedIds)
+          ? initialSelectedIds
+          : currentChecked.length > 0
+            ? currentChecked
+            : (editingDevice?.panel_devices || [])
+      );
+
+      const showAlreadyInOtherPanel = Boolean(
+        document.getElementById('showAssignedPanelUnitsToggle')?.checked
+      );
+
+      const assignedToOtherPanelIds = new Set();
+      devices.forEach((d) => {
+        if (d.category === 'Panel' && d.id !== editingDevice?.id && d.status !== 'Disposal') {
+          (d.panel_devices || []).forEach((innerId) => assignedToOtherPanelIds.add(innerId));
+        }
+      });
+
+      const currentLocation = String(document.getElementById('fieldLocation')?.value || '')
+        .trim()
+        .toLowerCase();
+
+      return devices
+        .filter((d) => {
+          if (d.id === editingDevice?.id) return false;
+          if (!allowedInPanel.includes(d.category)) return false;
+          if (d.status === 'Disposal' && !selectedPanelIds.has(d.id)) return false;
+          if (!showAlreadyInOtherPanel && assignedToOtherPanelIds.has(d.id) && !selectedPanelIds.has(d.id)) {
+            return false;
+          }
+          return true;
+        })
+        .sort((a, b) => {
+          const aSameLoc = currentLocation && String(a.location || '').toLowerCase() === currentLocation ? 0 : 1;
+          const bSameLoc = currentLocation && String(b.location || '').toLowerCase() === currentLocation ? 0 : 1;
+          if (aSameLoc !== bSameLoc) return aSameLoc - bSameLoc;
+          return (
+            a.category.localeCompare(b.category) ||
+            String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true })
+          );
+        });
+    }
+
+    function refreshPanelChecklistOnly() {
+      const secPnl = document.getElementById('sectionPanel');
+      if (!secPnl || secPnl.classList.contains('hidden')) return;
+
+      const currentSelected = getCheckedValues('panelDevicesChecklist');
+      const candidates = getPanelCandidates(currentEditingDevice, currentSelected);
+      const hintEl = document.getElementById('panelCandidatesHint');
+      if (hintEl) {
+        hintEl.textContent = `${candidates.length} perangkat kandidat ditampilkan (unit lokasi sama diprioritaskan di atas).`;
+      }
+      renderChecklist(
+        'panelDevicesChecklist',
+        candidates,
+        currentSelected,
+        true,
+        'Tidak ada perangkat kandidat yang tersedia. Centang "Tampilkan unit yang sudah ada di panel lain" bila ingin memindahkan unit.'
+      );
+      const q = document.getElementById('filterPanelInput')?.value || '';
+      if (q) filterChecklist('panelDevicesChecklist', q);
+      updatePanelSelectedCounter();
+    }
+
+    function selectMatchingLocationInPanel() {
+      const loc = String(document.getElementById('fieldLocation')?.value || '')
+        .trim()
+        .toLowerCase();
+      if (!loc) {
+        showToast('Isi kolom Lokasi / Ruangan panel terlebih dahulu.');
+        return;
+      }
+
+      let added = 0;
+      document.querySelectorAll('#panelDevicesChecklist label').forEach((label) => {
+        const meta = label.getAttribute('data-search') || '';
+        const cb = label.querySelector('input[type="checkbox"]');
+        if (cb && !label.classList.contains('hidden') && meta.includes(loc) && !cb.checked) {
+          cb.checked = true;
+          added += 1;
+        }
+      });
+
+      updatePanelSelectedCounter();
+      showToast(
+        added > 0
+          ? `${added} unit di lokasi "${document.getElementById('fieldLocation').value.trim()}" dicentang.`
+          : 'Tidak ada unit tambahan yang cocok dengan lokasi tersebut.'
+      );
+    }
+
+    function quickAddManualItem(labelText) {
+      if (!tempManualItems.includes(labelText)) {
+        tempManualItems.push(labelText);
+        renderManualItemsTags();
+        showToast(`Komponen "${labelText}" ditambahkan.`);
+      }
+    }
+
     function renderManualItemsTags() {
       const container = document.getElementById('manualItemsTags');
       container.innerHTML = tempManualItems
@@ -2235,12 +2397,21 @@
 
     function addManualItem() {
       const input = document.getElementById('manualItemInput');
-      const val = input.value.trim();
-      if (!val) return;
-      if (!tempManualItems.includes(val)) {
-        tempManualItems.push(val);
-        renderManualItemsTags();
-      }
+      const raw = input.value.trim();
+      if (!raw) return;
+
+      const parts = raw
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      parts.forEach((val) => {
+        if (!tempManualItems.includes(val)) {
+          tempManualItems.push(val);
+        }
+      });
+
+      renderManualItemsTags();
       input.value = '';
     }
 
@@ -2454,19 +2625,25 @@
       }
 
       if (cat === 'Panel') {
-        const allowedInPanel = ['Switch', 'Komputer', 'UPS', 'Lainnya'];
         const selectedPanelIds = editingDevice?.panel_devices || [];
-        const panelCandidates = devices
-          .filter(
-            (d) =>
-              d.id !== editingDevice?.id &&
-              allowedInPanel.includes(d.category) &&
-              (d.status !== 'Disposal' || selectedPanelIds.includes(d.id))
-          )
-          .sort((a, b) => a.category.localeCompare(b.category) || a.code.localeCompare(b.code, undefined, { numeric: true }));
+        const showToggle = document.getElementById('showAssignedPanelUnitsToggle');
+        if (showToggle) showToggle.checked = false;
+
+        const panelCandidates = getPanelCandidates(editingDevice, selectedPanelIds);
+        const hintEl = document.getElementById('panelCandidatesHint');
+        if (hintEl) {
+          hintEl.textContent = `${panelCandidates.length} perangkat kandidat ditampilkan (unit lokasi sama diprioritaskan di atas).`;
+        }
 
         document.getElementById('filterPanelInput').value = '';
-        renderChecklist('panelDevicesChecklist', panelCandidates, selectedPanelIds, true);
+        renderChecklist(
+          'panelDevicesChecklist',
+          panelCandidates,
+          selectedPanelIds,
+          true,
+          'Tidak ada perangkat kandidat yang tersedia. Centang "Tampilkan unit yang sudah ada di panel lain" bila ingin memindahkan unit.'
+        );
+        updatePanelSelectedCounter();
         tempManualItems = [...(editingDevice?.panel_manual_items || [])];
         renderManualItemsTags();
       }
