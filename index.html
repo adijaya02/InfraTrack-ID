@@ -4,6 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>InfraTrack ID — Inventaris Perangkat & Koneksi Kelistrikan</title>
+
+  <!-- PWA & Mobile App Meta Tags -->
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="description" content="Inventaris perangkat IT, panel kelistrikan, status UPS, dan log pemeliharaan." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="InfraTrack ID" />
+  <link id="pwaManifestLink" rel="manifest" />
+  <link id="appleTouchIconLink" rel="apple-touch-icon" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
@@ -24,7 +35,10 @@
           <i data-lucide="network" class="w-5 h-5 lg:w-6 lg:h-6"></i>
         </div>
         <div class="min-w-0">
-          <h1 class="text-base sm:text-xl lg:text-2xl font-extrabold text-slate-900 leading-tight tracking-tight truncate">InfraTrack ID</h1>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-xl lg:text-2xl font-extrabold text-slate-900 leading-tight tracking-tight truncate">InfraTrack ID</h1>
+            <span id="pwaInstalledBadge" class="hidden text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">App</span>
+          </div>
           <p class="text-[11px] sm:text-sm text-slate-500 truncate">Inventaris Perangkat IT, Panel & Koneksi UPS</p>
         </div>
       </div>
@@ -37,6 +51,18 @@
         </div>
 
         <div class="flex items-center gap-2">
+          <!-- Tombol Install Aplikasi (muncul saat browser mendukung atau di iOS) -->
+          <button
+            type="button"
+            id="installAppBtn"
+            onclick="triggerInstallApp()"
+            title="Instal InfraTrack ID ke perangkat"
+            class="hidden min-h-[42px] inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition active:scale-95"
+          >
+            <i data-lucide="download-cloud" class="w-4 h-4"></i>
+            <span>Instal App</span>
+          </button>
+
           <button onclick="fetchDevices()" title="Sinkronkan ulang dari server" class="min-h-[42px] min-w-[42px] flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-xl border border-slate-300 bg-white transition active:scale-95">
             <i data-lucide="refresh-cw" class="w-4 h-4 lg:w-5 lg:h-5"></i>
           </button>
@@ -74,6 +100,17 @@
   <!-- Main Content -->
   <main class="w-full max-w-[1720px] mx-auto px-3.5 sm:px-6 lg:px-10 xl:px-12 py-4 lg:py-8 flex-1 space-y-4 lg:space-y-6">
 
+    <!-- Banner Panduan Instal iOS / Safari (muncul bila diklik di iPhone/iPad) -->
+    <div id="iosInstallBanner" class="hidden bg-indigo-50 border border-indigo-200 text-indigo-950 p-4 rounded-2xl text-xs sm:text-sm flex items-start justify-between gap-3">
+      <div class="space-y-1">
+        <p class="font-extrabold">Cara Instal InfraTrack ID di iPhone / iPad</p>
+        <p class="text-indigo-800">Ketuk tombol <strong>Share</strong> (kotak dengan panah ke atas) di Safari, lalu pilih <strong>"Add to Home Screen"</strong>.</p>
+      </div>
+      <button type="button" onclick="document.getElementById('iosInstallBanner').classList.add('hidden')" class="p-1.5 text-indigo-700 hover:bg-indigo-100 rounded-lg shrink-0">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
     <!-- Banner Error Backend -->
     <div id="errorBanner" class="hidden bg-rose-50 border border-rose-200 text-rose-800 p-4 lg:p-5 rounded-2xl text-sm lg:text-base flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="flex items-start gap-3">
@@ -86,7 +123,7 @@
       <button onclick="fetchDevices()" class="min-h-[42px] px-4 py-2 bg-rose-600 text-white text-sm font-semibold rounded-xl hover:bg-rose-700 shrink-0">Coba Lagi</button>
     </div>
 
-    <!-- Kotak Statistik Interaktif (2 baris ringkas di HP, 8 kolom di layar lebar) -->
+    <!-- Kotak Statistik Interaktif -->
     <section class="grid grid-cols-4 sm:grid-cols-4 xl:grid-cols-8 gap-2 sm:gap-4">
       <button onclick="applyStatShortcut('ONLY_KOMPUTER')" id="card-ONLY_KOMPUTER" class="stat-card text-left bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 hover:border-sky-400 transition shadow-2xs sm:shadow-sm active:scale-[0.98]">
         <div class="flex items-center justify-between text-slate-600 text-[11px] sm:text-sm font-semibold gap-1">
@@ -235,12 +272,10 @@
   <!-- MODAL DETAIL PERANGKAT -->
   <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-6 overflow-y-auto">
     <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden max-h-[92vh] sm:max-h-[94vh] flex flex-col">
-      <!-- Handle bar HP -->
       <div class="sm:hidden pt-2.5 pb-1 flex justify-center bg-slate-50 shrink-0">
         <span class="w-10 h-1.5 rounded-full bg-slate-300"></span>
       </div>
 
-      <!-- Header Detail dengan Kode Aset Menonjol -->
       <div class="px-4 sm:px-7 py-3.5 sm:py-5 border-b border-slate-200 flex items-start justify-between gap-3 bg-slate-50 shrink-0">
         <div class="space-y-2 min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
@@ -264,10 +299,8 @@
         </button>
       </div>
 
-      <!-- Body Detail -->
       <div id="detailBody" class="p-4 sm:p-7 space-y-5 sm:space-y-6 overflow-y-auto flex-1"></div>
 
-      <!-- Footer Detail -->
       <div class="px-4 sm:px-7 py-3.5 sm:py-4 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shrink-0 safe-bottom">
         <div id="detailQuickStatusGroup" class="flex flex-wrap items-center gap-2"></div>
         <div class="flex items-stretch sm:items-center justify-end gap-2">
@@ -286,7 +319,6 @@
   <!-- MODAL FORM TAMBAH / EDIT PERANGKAT -->
   <div id="deviceModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 lg:p-6 overflow-y-auto">
     <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden max-h-[94vh] sm:max-h-[90vh] flex flex-col">
-      <!-- Handle bar HP -->
       <div class="sm:hidden pt-2.5 pb-1 flex justify-center bg-slate-50 shrink-0">
         <span class="w-10 h-1.5 rounded-full bg-slate-300"></span>
       </div>
@@ -301,7 +333,6 @@
       <form id="deviceForm" onsubmit="handleFormSubmit(event)" class="p-4 sm:p-7 space-y-4 sm:space-y-5 overflow-y-auto flex-1">
         <input type="hidden" id="fieldId" />
 
-        <!-- Kategori & Kode Aset -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1.5">Kategori Perangkat *</label>
@@ -340,7 +371,6 @@
           </div>
         </div>
 
-        <!-- Nama & Status Operasional -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1.5">Nama / Merk Perangkat *</label>
@@ -359,7 +389,6 @@
           </div>
         </div>
 
-        <!-- Lokasi & PIC dengan Preset Cepat di HP -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1.5">Lokasi / Ruangan *</label>
@@ -374,7 +403,6 @@
           </div>
         </div>
 
-        <!-- Fitur Pinjam / Spare Sementara -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 p-3.5 sm:p-4 rounded-2xl bg-amber-50/50 border border-amber-200/80">
           <div>
             <label class="block text-sm font-bold text-slate-800 mb-1.5">Status Kepemilikan / Pemakaian</label>
@@ -444,7 +472,7 @@
           </div>
         </div>
 
-        <!-- Section Dinamis: Status UPS (untuk KOMPUTER & PANEL) -->
+        <!-- Section Dinamis: Status UPS -->
         <div id="sectionUps" class="hidden space-y-3 pt-4 border-t border-slate-200">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
             <div>
@@ -495,6 +523,179 @@
   </div>
 
   <script>
+    // =========================================================
+    // PWA SETUP (MANIFEST DINAMIS, ICON SVG & SERVICE WORKER)
+    // =========================================================
+    let deferredInstallPrompt = null;
+
+    function createAppIconDataUrl(size = 512) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 512 512">
+          <defs>
+            <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#4f46e5" />
+              <stop offset="100%" stop-color="#312e81" />
+            </linearGradient>
+          </defs>
+          <rect width="512" height="512" rx="112" fill="url(#bg)" />
+          <circle cx="256" cy="148" r="34" fill="#ffffff" />
+          <circle cx="148" cy="348" r="34" fill="#a5b4fc" />
+          <circle cx="364" cy="348" r="34" fill="#a5b4fc" />
+          <path d="M256 182 L256 266 M256 266 L148 314 M256 266 L364 314" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+          <circle cx="256" cy="266" r="22" fill="#38bdf8" />
+        </svg>
+      `.trim();
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+
+    function setupPwaManifestAndIcons() {
+      const iconUrl = createAppIconDataUrl(512);
+      const appleIcon = document.getElementById('appleTouchIconLink');
+      if (appleIcon) appleIcon.href = iconUrl;
+
+      const manifestObj = {
+        name: 'InfraTrack ID',
+        short_name: 'InfraTrack',
+        description: 'Inventaris Perangkat IT, Panel Kelistrikan & Koneksi UPS',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        orientation: 'any',
+        background_color: '#f1f5f9',
+        theme_color: '#4f46e5',
+        icons: [
+          {
+            src: iconUrl,
+            sizes: '192x192 512x512',
+            type: 'image/svg+xml',
+            purpose: 'any maskable'
+          }
+        ]
+      };
+
+      const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+      const manifestUrl = URL.createObjectURL(blob);
+      const manifestLink = document.getElementById('pwaManifestLink');
+      if (manifestLink) manifestLink.href = manifestUrl;
+    }
+
+    async function registerServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+
+      const swCode = `
+        const CACHE_NAME = 'infratrack-v1';
+
+        self.addEventListener('install', (event) => {
+          event.waitUntil(
+            caches.open(CACHE_NAME).then((cache) => cache.addAll(['/']).catch(() => {}))
+          );
+          self.skipWaiting();
+        });
+
+        self.addEventListener('activate', (event) => {
+          event.waitUntil(
+            caches.keys().then((keys) =>
+              Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+            )
+          );
+          self.clients.claim();
+        });
+
+        self.addEventListener('fetch', (event) => {
+          const req = event.request;
+          if (req.method !== 'GET') return;
+
+          const url = new URL(req.url);
+          if (url.pathname.startsWith('/api/')) {
+            event.respondWith(
+              fetch(req).catch(() => caches.match(req))
+            );
+            return;
+          }
+
+          event.respondWith(
+            caches.match(req).then((cached) => {
+              const networkFetch = fetch(req)
+                .then((res) => {
+                  if (res && res.ok && url.origin === self.location.origin) {
+                    const clone = res.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+                  }
+                  return res;
+                })
+                .catch(() => cached);
+              return cached || networkFetch;
+            })
+          );
+        });
+      `.trim();
+
+      try {
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(swBlob);
+        await navigator.serviceWorker.register(swUrl, { scope: '/' });
+      } catch (e) {
+        // Mengabaikan bila browser membatasi blob service worker
+      }
+    }
+
+    function updateInstallButtonState() {
+      const btn = document.getElementById('installAppBtn');
+      const badge = document.getElementById('pwaInstalledBadge');
+      const isStandalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+
+      if (isStandalone) {
+        if (btn) btn.classList.add('hidden');
+        if (badge) badge.classList.remove('hidden');
+        return;
+      }
+
+      if (badge) badge.classList.add('hidden');
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      if (deferredInstallPrompt || isIos) {
+        if (btn) btn.classList.remove('hidden');
+      }
+    }
+
+    async function triggerInstallApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice.outcome === 'accepted') {
+          document.getElementById('installAppBtn').classList.add('hidden');
+          showToast('InfraTrack ID sedang diinstal!');
+        }
+        return;
+      }
+
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      if (isIos) {
+        const banner = document.getElementById('iosInstallBanner');
+        banner.classList.remove('hidden');
+        lucide.createIcons();
+      } else {
+        showToast('Buka menu browser (⋮) lalu pilih "Instal aplikasi" / "Add to Home screen".');
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updateInstallButtonState();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      updateInstallButtonState();
+      showToast('InfraTrack ID berhasil diinstal!');
+    });
+
+    // =========================================================
+    // KONFIGURASI & DATA INVENTARIS
+    // =========================================================
     const API_ENDPOINT = '/api/devices';
     const PRIMARY_CATEGORIES = ['Komputer', 'Panel'];
     const SUPPORT_CATEGORIES = ['Monitor', 'Printer', 'Switch', 'UPS', 'Lainnya'];
@@ -1896,7 +2097,7 @@
     }
 
     // =========================================================
-    // FORM TAMBAH & EDIT PERANGKAT + BANTUAN INPUT HP
+    // FORM TAMBAH & EDIT PERANGKAT
     // =========================================================
     function renderQuickPresets() {
       const locBar = document.getElementById('recentLocationsBar');
@@ -2528,6 +2729,9 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      setupPwaManifestAndIcons();
+      registerServiceWorker();
+      updateInstallButtonState();
       lucide.createIcons();
       fetchDevices();
     });
