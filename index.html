@@ -403,45 +403,31 @@
           </div>
         </div>
 
-        <div class="p-3.5 sm:p-4 rounded-2xl bg-amber-50/50 border border-amber-200/80 space-y-2.5">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-            <div>
-              <label class="block text-sm font-bold text-slate-800 mb-1.5">Status Kepemilikan / Pemakaian</label>
-              <select id="fieldLoanType" onchange="onLoanTypeChange()" class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500">
-                <option value="TETAP">Milik Sendiri (Tetap)</option>
-                <option value="SPARE">Unit Spare (Cadangan)</option>
-                <option value="PINJAMAN">Pinjaman Departemen Lain</option>
-              </select>
-            </div>
-
-            <div id="loanOriginWrapper" class="hidden">
-              <label class="block text-sm font-bold text-slate-800 mb-1.5">Keterangan Pinjaman / Unit Spare</label>
-              <input
-                type="text"
-                id="fieldLoanOrigin"
-                placeholder="Contoh: Pinjaman/Spare — Mengganti unit service"
-                class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500"
-              />
-            </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 p-3.5 sm:p-4 rounded-2xl bg-amber-50/50 border border-amber-200/80">
+          <div>
+            <label class="block text-sm font-bold text-slate-800 mb-1.5">Status Kepemilikan / Pemakaian</label>
+            <select id="fieldLoanType" onchange="onLoanTypeChange()" class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500">
+              <option value="TETAP">Milik Sendiri (Tetap)</option>
+              <option value="SPARE">Unit Spare (Cadangan)</option>
+              <option value="PINJAMAN">Pinjaman Departemen Lain</option>
+            </select>
           </div>
 
-          <!-- Tombol Cepat Spare / Pinjaman -->
-          <div id="sparePinjamanQuickBar" class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <span class="text-xs font-semibold text-amber-900">Tandai cepat sebagai unit cadangan atau pinjaman:</span>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" onclick="applyQuickSparePinjaman('SPARE')" class="min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-xl bg-amber-200/80 hover:bg-amber-300 text-amber-950 border border-amber-400 transition">
-                + Unit Spare
-              </button>
-              <button type="button" onclick="applyQuickSparePinjaman('PINJAMAN')" class="min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-950 border border-purple-300 transition">
-                + Pinjaman
-              </button>
-            </div>
+          <div id="loanOriginWrapper" class="hidden">
+            <label class="block text-sm font-bold text-slate-800 mb-1.5">Asal Departemen / Menggantikan Kode</label>
+            <input
+              type="text"
+              id="fieldLoanOrigin"
+              placeholder="Contoh: Pinjaman IT / Pengganti MNRMY004"
+              class="w-full min-h-[46px] px-3.5 py-2.5 text-base border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500"
+            />
           </div>
         </div>
 
         <!-- Section Dinamis: Khusus KOMPUTER -->
-        <div id="sectionKomputer" class="hidden space-y-4 sm:space-y-5 pt-4 border-t border-slate-200">
-          <div class="space-y-2">
+        <div id="sectionKomputer" class="hidden space-y-5 pt-4 border-t border-slate-200">
+          <!-- MONITOR TERHUBUNG -->
+          <div class="space-y-2.5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
@@ -450,34 +436,106 @@
                 </div>
                 <p id="availableMonitorHint" class="text-xs text-slate-500 mt-0.5"></p>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
+              <div class="flex items-center gap-2 shrink-0 flex-wrap">
                 <button
                   type="button"
-                  id="toggleAllMonitorsBtn"
-                  onclick="toggleShowAllMonitors()"
-                  class="min-h-[38px] px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition"
+                  onclick="toggleSpareUnitPicker('Monitor')"
+                  class="min-h-[38px] px-3 py-1.5 text-xs font-bold text-amber-950 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-xl inline-flex items-center gap-1.5 transition"
                 >
-                  Tampilkan Semua
+                  <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-amber-800"></i>
+                  <span>+ Monitor Spare / Pinjaman</span>
                 </button>
-                <input type="text" id="filterMonitorInput" oninput="filterChecklist('monitorChecklist', this.value)" placeholder="Cari monitor..." class="min-h-[38px] px-3 py-1.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 w-36 sm:w-48" />
+                <input type="text" id="filterMonitorInput" oninput="filterChecklist('monitorChecklist', this.value)" placeholder="Cari monitor..." class="min-h-[38px] px-3 py-1.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 w-36 sm:w-44" />
               </div>
             </div>
+
+            <!-- Panel Pilih Monitor Spare / Pinjaman (Tanpa Memutus Monitor Asli yang Diservice) -->
+            <div id="sparePickerMonitor" class="hidden p-3 sm:p-3.5 rounded-2xl bg-amber-50/90 border border-amber-300 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-amber-950 uppercase tracking-wider">Pasang Monitor Spare / Pinjaman (Monitor Asli Tetap Terhubung)</span>
+                <button type="button" onclick="toggleSpareUnitPicker('Monitor', false)" class="text-xs font-bold text-amber-800 hover:text-amber-950 px-2 py-0.5 rounded-lg hover:bg-amber-200/60">Tutup</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <select id="spareSelectMonitor" class="sm:col-span-6 min-h-[40px] px-3 py-1.5 text-xs sm:text-sm bg-white border border-amber-300 rounded-xl focus:ring-2 focus:ring-amber-500">
+                  <option value="">-- Pilih Monitor Spare / Belum Terpasang --</option>
+                </select>
+                <select id="spareModeMonitor" class="sm:col-span-3 min-h-[40px] px-2.5 py-1.5 text-xs sm:text-sm font-semibold bg-white border border-amber-300 rounded-xl focus:ring-2 focus:ring-amber-500">
+                  <option value="SPARE">Unit Spare</option>
+                  <option value="PINJAMAN">Pinjaman</option>
+                </select>
+                <button type="button" onclick="connectSpareSupportUnit('Monitor')" class="sm:col-span-3 min-h-[40px] px-3 py-1.5 text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-xl transition">
+                  Pasang Spare
+                </button>
+              </div>
+              <input
+                type="text"
+                id="spareOriginMonitor"
+                placeholder="Keterangan (opsional), misal: Menggantikan MNRMY002 yang sedang diservice"
+                class="w-full min-h-[38px] px-3 py-1.5 text-xs sm:text-sm bg-white border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500"
+              />
+            </div>
+
             <div
               id="monitorChecklist"
-              onchange="onMonitorChecklistChange()"
+              onchange="updateKomputerPeripheralCounters()"
               class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2.5 sm:p-3 bg-slate-50 rounded-xl border border-slate-200"
             ></div>
           </div>
 
-          <div class="space-y-2">
+          <!-- PRINTER TERHUBUNG -->
+          <div class="space-y-2.5 pt-2 border-t border-slate-100">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <label class="block text-sm font-bold text-slate-700">Terhubung ke Printer</label>
-                <p id="availablePrinterHint" class="text-xs text-slate-500"></p>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <label class="block text-sm font-bold text-slate-700">Terhubung ke Printer</label>
+                  <span id="komputerPrinterCounter" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-900 border border-purple-200">0 terpilih</span>
+                </div>
+                <p id="availablePrinterHint" class="text-xs text-slate-500 mt-0.5"></p>
               </div>
-              <input type="text" id="filterPrinterInput" oninput="filterChecklist('printerChecklist', this.value)" placeholder="Cari printer..." class="min-h-[40px] px-3 py-1.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 sm:w-60 shrink-0" />
+              <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                <button
+                  type="button"
+                  onclick="toggleSpareUnitPicker('Printer')"
+                  class="min-h-[38px] px-3 py-1.5 text-xs font-bold text-amber-950 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-xl inline-flex items-center gap-1.5 transition"
+                >
+                  <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-amber-800"></i>
+                  <span>+ Printer Spare / Pinjaman</span>
+                </button>
+                <input type="text" id="filterPrinterInput" oninput="filterChecklist('printerChecklist', this.value)" placeholder="Cari printer..." class="min-h-[38px] px-3 py-1.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 w-36 sm:w-44" />
+              </div>
             </div>
-            <div id="printerChecklist" class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2.5 sm:p-3 bg-slate-50 rounded-xl border border-slate-200"></div>
+
+            <!-- Panel Pilih Printer Spare / Pinjaman (Tanpa Memutus Printer Asli yang Diservice) -->
+            <div id="sparePickerPrinter" class="hidden p-3 sm:p-3.5 rounded-2xl bg-amber-50/90 border border-amber-300 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-amber-950 uppercase tracking-wider">Pasang Printer Spare / Pinjaman (Printer Asli Tetap Terhubung)</span>
+                <button type="button" onclick="toggleSpareUnitPicker('Printer', false)" class="text-xs font-bold text-amber-800 hover:text-amber-950 px-2 py-0.5 rounded-lg hover:bg-amber-200/60">Tutup</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <select id="spareSelectPrinter" class="sm:col-span-6 min-h-[40px] px-3 py-1.5 text-xs sm:text-sm bg-white border border-amber-300 rounded-xl focus:ring-2 focus:ring-amber-500">
+                  <option value="">-- Pilih Printer Spare / Belum Terpasang --</option>
+                </select>
+                <select id="spareModePrinter" class="sm:col-span-3 min-h-[40px] px-2.5 py-1.5 text-xs sm:text-sm font-semibold bg-white border border-amber-300 rounded-xl focus:ring-2 focus:ring-amber-500">
+                  <option value="SPARE">Unit Spare</option>
+                  <option value="PINJAMAN">Pinjaman</option>
+                </select>
+                <button type="button" onclick="connectSpareSupportUnit('Printer')" class="sm:col-span-3 min-h-[40px] px-3 py-1.5 text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-xl transition">
+                  Pasang Spare
+                </button>
+              </div>
+              <input
+                type="text"
+                id="spareOriginPrinter"
+                placeholder="Keterangan (opsional), misal: Menggantikan PRRMY001 yang sedang diservice"
+                class="w-full min-h-[38px] px-3 py-1.5 text-xs sm:text-sm bg-white border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500"
+              />
+            </div>
+
+            <div
+              id="printerChecklist"
+              onchange="updateKomputerPeripheralCounters()"
+              class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2.5 sm:p-3 bg-slate-50 rounded-xl border border-slate-200"
+            ></div>
           </div>
         </div>
 
@@ -493,7 +551,15 @@
                 </div>
                 <p id="availablePanelSwitchHint" class="text-xs text-slate-500 mt-0.5">Hanya menampilkan Switch yang belum masuk panel lain.</p>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
+              <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                <button
+                  type="button"
+                  onclick="toggleSpareUnitPicker('Switch')"
+                  class="min-h-[38px] px-3 py-1.5 text-xs font-bold text-amber-950 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-xl inline-flex items-center gap-1 transition"
+                >
+                  <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-amber-800"></i>
+                  <span>+ Switch Spare</span>
+                </button>
                 <button
                   type="button"
                   onclick="selectMatchingLocationInPanel('panelSwitchChecklist')"
@@ -506,10 +572,37 @@
                   id="filterPanelSwitchInput"
                   oninput="filterChecklist('panelSwitchChecklist', this.value)"
                   placeholder="Cari switch..."
-                  class="min-h-[38px] px-3 py-1.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 w-40 sm:w-52"
+                  class="min-h-[38px] px-3 py-1.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 w-36 sm:w-44"
                 />
               </div>
             </div>
+
+            <!-- Panel Pilih Switch Spare / Pinjaman -->
+            <div id="sparePickerSwitch" class="hidden p-3 sm:p-3.5 rounded-2xl bg-amber-50/90 border border-amber-300 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-amber-950 uppercase tracking-wider">Pasang Switch Spare / Pinjaman (Switch Asli Tetap Terpasang)</span>
+                <button type="button" onclick="toggleSpareUnitPicker('Switch', false)" class="text-xs font-bold text-amber-800 hover:text-amber-950 px-2 py-0.5 rounded-lg hover:bg-amber-200/60">Tutup</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <select id="spareSelectSwitch" class="sm:col-span-6 min-h-[40px] px-3 py-1.5 text-xs sm:text-sm bg-white border border-amber-300 rounded-xl focus:ring-2 focus:ring-amber-500">
+                  <option value="">-- Pilih Switch Spare / Belum Terpasang --</option>
+                </select>
+                <select id="spareModeSwitch" class="sm:col-span-3 min-h-[40px] px-2.5 py-1.5 text-xs sm:text-sm font-semibold bg-white border border-amber-300 rounded-xl focus:ring-2 focus:ring-amber-500">
+                  <option value="SPARE">Unit Spare</option>
+                  <option value="PINJAMAN">Pinjaman</option>
+                </select>
+                <button type="button" onclick="connectSpareSupportUnit('Switch')" class="sm:col-span-3 min-h-[40px] px-3 py-1.5 text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-xl transition">
+                  Pasang Spare
+                </button>
+              </div>
+              <input
+                type="text"
+                id="spareOriginSwitch"
+                placeholder="Keterangan (opsional), misal: Menggantikan SWRMY001 yang sedang diservice"
+                class="w-full min-h-[38px] px-3 py-1.5 text-xs sm:text-sm bg-white border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500"
+              />
+            </div>
+
             <div
               id="panelSwitchChecklist"
               onchange="updatePanelSelectedCounter()"
@@ -830,7 +923,7 @@
     let quickFilter = 'ALL';
     let tempManualItems = [];
     let currentEditingDevice = null;
-    let showAllMonitors = false;
+    let pendingSpareUnitUpdates = {}; // Menyimpan penanda SPARE/PINJAMAN untuk unit pendukung yang dipasang sementara
     let showAllUpsOptions = false;
     let upsSelectCandidates = [];
 
@@ -1388,13 +1481,7 @@
       if (device.category === 'Monitor') {
         devices
           .filter((d) => d.category === 'Komputer' && (d.connected_monitors || []).includes(device.id))
-          .forEach((pc) => {
-            const tempTag =
-              pc.loan_type && pc.loan_type !== 'TETAP'
-                ? ` • ${getLoanTypeLabel(pc.loan_type)}${pc.loan_origin ? ' (' + pc.loan_origin + ')' : ''}`
-                : '';
-            addParent(pc, `Terhubung ke Komputer${tempTag}`);
-          });
+          .forEach((pc) => addParent(pc, 'Terhubung ke Komputer'));
       }
 
       if (device.category === 'Printer') {
@@ -1424,11 +1511,29 @@
         (String(item.code || '').toLowerCase().includes(queryLower) ||
           String(item.name || '').toLowerCase().includes(queryLower));
 
-      const classes = isMatch
-        ? 'bg-amber-300 text-slate-950 border-amber-500 ring-2 ring-amber-400/60'
-        : `${accentBg} ${accentText} ${accentBorder}`;
+      const isSpareOrLoan = item.loan_type === 'SPARE' || item.loan_type === 'PINJAMAN';
+      const isServiceOrBroken = item.status === 'Service' || item.status === 'Rusak';
 
-      return `<span title="${escapeHtml(item.category)}: ${escapeHtml(item.name)} (${escapeHtml(getStatusLabel(item.status))})" class="font-mono text-xs sm:text-sm font-black tracking-wide px-2 py-0.5 rounded-md border ${classes}">${escapeHtml(labelText)}</span>`;
+      let classes = `${accentBg} ${accentText} ${accentBorder}`;
+      if (isMatch) {
+        classes = 'bg-amber-300 text-slate-950 border-amber-500 ring-2 ring-amber-400/60';
+      } else if (isSpareOrLoan) {
+        classes = 'bg-amber-100 text-amber-950 border-amber-400';
+      } else if (isServiceOrBroken) {
+        classes = 'bg-cyan-50 text-cyan-950 border-cyan-400 border-dashed';
+      }
+
+      const suffixBadge = isSpareOrLoan
+        ? `<span class="ml-1 text-[10px] font-extrabold uppercase px-1 py-0.2 rounded bg-amber-300/80 text-amber-950">${item.loan_type === 'PINJAMAN' ? 'Pinjam' : 'Spare'}</span>`
+        : isServiceOrBroken
+          ? `<span class="ml-1 text-[10px] font-bold px-1 py-0.2 rounded bg-cyan-200/80 text-cyan-950">${escapeHtml(item.status)}</span>`
+          : '';
+
+      const titleExtra = isSpareOrLoan
+        ? ` • ${getLoanTypeLabel(item.loan_type)}${item.loan_origin ? ' (' + item.loan_origin + ')' : ''}`
+        : '';
+
+      return `<span title="${escapeHtml(item.category)}: ${escapeHtml(item.name)} (${escapeHtml(getStatusLabel(item.status))}${escapeHtml(titleExtra)})" class="inline-flex items-center font-mono text-xs sm:text-sm font-black tracking-wide px-2 py-0.5 rounded-md border ${classes}">${escapeHtml(labelText)}${suffixBadge}</span>`;
     }
 
     function buildCompactPrimarySummary(device) {
@@ -1510,18 +1615,13 @@
 
       const badges = parents.map(({ host, relation }) => {
         const hostCodeText = formatDisplayCode(host.code);
-        const isTempHost = host.loan_type && host.loan_type !== 'TETAP';
-        const tempPill = isTempHost
-          ? ` <span class="px-1.5 py-0.5 rounded bg-amber-200/90 text-amber-950 font-bold text-[11px]">${escapeHtml(getLoanTypeLabel(host.loan_type))}${host.loan_origin ? ' • ' + escapeHtml(host.loan_origin) : ''}</span>`
-          : '';
-
         if (host.category === 'Panel') {
-          return `<button type="button" title="${escapeHtml(relation)}" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100 transition">Panel: <span class="font-mono font-black bg-indigo-200/80 px-2 py-0.5 rounded-md text-indigo-950">${escapeHtml(hostCodeText)}</span> (${escapeHtml(host.name)})${tempPill}</button>`;
+          return `<button type="button" title="${escapeHtml(relation)}" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-900 border border-indigo-200 hover:bg-indigo-100 transition">Panel: <span class="font-mono font-black bg-indigo-200/80 px-2 py-0.5 rounded-md text-indigo-950">${escapeHtml(hostCodeText)}</span> (${escapeHtml(host.name)})</button>`;
         }
         if (device.category === 'UPS') {
-          return `<button type="button" title="${escapeHtml(relation)}" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-amber-50 text-amber-950 border border-amber-200 hover:bg-amber-100 transition">Backup: <span class="font-mono font-black bg-amber-200/80 px-2 py-0.5 rounded-md">${escapeHtml(hostCodeText)}</span> (${escapeHtml(host.name)})${tempPill}</button>`;
+          return `<button type="button" title="${escapeHtml(relation)}" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-amber-50 text-amber-950 border border-amber-200 hover:bg-amber-100 transition">Backup: <span class="font-mono font-black bg-amber-200/80 px-2 py-0.5 rounded-md">${escapeHtml(hostCodeText)}</span> (${escapeHtml(host.name)})</button>`;
         }
-        return `<button type="button" title="${escapeHtml(relation)}" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 transition"><span class="font-mono font-black bg-emerald-200/80 px-2 py-0.5 rounded-md text-emerald-950">${escapeHtml(hostCodeText)}</span> <span>• ${escapeHtml(host.name)}</span>${tempPill}</button>`;
+        return `<button type="button" title="${escapeHtml(relation)}" onclick="event.stopPropagation(); openDetailModal('${host.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 transition"><span class="font-mono font-black bg-emerald-200/80 px-2 py-0.5 rounded-md text-emerald-950">${escapeHtml(hostCodeText)}</span> <span>• ${escapeHtml(host.name)}</span></button>`;
       });
 
       return `<div class="flex flex-wrap gap-1.5">${badges.join('')}</div>`;
@@ -2313,19 +2413,6 @@
       showToast(`Kode otomatis: ${nextCode}`);
     }
 
-    function applyQuickSparePinjaman(mode) {
-      const loanSelect = document.getElementById('fieldLoanType');
-      loanSelect.value = mode;
-      onLoanTypeChange();
-
-      const originInput = document.getElementById('fieldLoanOrigin');
-      if (originInput && !originInput.value.trim()) {
-        originInput.value = mode === 'PINJAMAN' ? 'Perangkat pinjaman' : 'Unit spare';
-      }
-      originInput?.focus();
-      showToast(mode === 'PINJAMAN' ? 'Status disetel ke Pinjaman.' : 'Status disetel ke Unit Spare.');
-    }
-
     function onLoanTypeChange() {
       const loanType = document.getElementById('fieldLoanType').value;
       const wrapper = document.getElementById('loanOriginWrapper');
@@ -2395,6 +2482,18 @@
       container.innerHTML = items
         .map((item) => {
           const checked = selectedIds.includes(item.id) ? 'checked' : '';
+          const pendingSpare = pendingSpareUnitUpdates[item.id];
+          const effectiveLoanType = pendingSpare ? pendingSpare.loan_type : (item.loan_type || 'TETAP');
+          const loanBadge =
+            effectiveLoanType === 'SPARE'
+              ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 shrink-0">Spare</span>`
+              : effectiveLoanType === 'PINJAMAN'
+                ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-purple-100 text-purple-900 border border-purple-300 shrink-0">Pinjam</span>`
+                : '';
+          const statusNote =
+            item.status === 'Service' || item.status === 'Rusak'
+              ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-100 text-cyan-900 border border-cyan-300 shrink-0">${escapeHtml(item.status)}</span>`
+              : '';
           const tag = showCategoryTag
             ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 shrink-0">${escapeHtml(item.category)}</span>`
             : '';
@@ -2402,12 +2501,16 @@
           const searchMeta = escapeHtml(`${item.code} ${formatDisplayCode(item.code)} ${item.name} ${item.category} ${item.location}`.toLowerCase());
           return `
             <label data-search="${searchMeta}" class="min-h-[46px] flex items-center justify-between gap-2 text-sm text-slate-800 bg-white px-3 py-2 rounded-xl border border-slate-200 cursor-pointer hover:border-indigo-400">
-              <span class="flex items-center gap-2.5 min-w-0">
+              <span class="flex items-center gap-2 min-w-0">
                 <input type="checkbox" value="${item.id}" ${checked} class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 shrink-0" />
                 <span class="font-mono text-xs font-black text-indigo-950 bg-indigo-100 border border-indigo-300 px-2 py-0.5 rounded-md shrink-0">${codeDisplay}</span>
                 <span class="truncate font-medium">${escapeHtml(item.name)}</span>
               </span>
-              ${tag}
+              <span class="flex items-center gap-1 shrink-0">
+                ${loanBadge}
+                ${statusNote}
+                ${tag}
+              </span>
             </label>
           `;
         })
@@ -2415,96 +2518,178 @@
     }
 
     // =========================================================
-    // PILIHAN MONITOR (DEFAULT: BELUM TERPASANG / TERKONEKSI)
+    // FITUR TAMBAH PERANGKAT PENDUKUNG SPARE / PINJAMAN
+    // (Monitor / Printer / Switch Spare tanpa memutus unit asli)
     // =========================================================
-    function updateKomputerMonitorCounter() {
-      const count = getCheckedValues('monitorChecklist').length;
-      const counterEl = document.getElementById('komputerMonitorCounter');
-      if (counterEl) counterEl.textContent = `${count} terpilih`;
+    function updateKomputerPeripheralCounters() {
+      const monCount = getCheckedValues('monitorChecklist').length;
+      const prtCount = getCheckedValues('printerChecklist').length;
+      const monCounter = document.getElementById('komputerMonitorCounter');
+      const prtCounter = document.getElementById('komputerPrinterCounter');
+      if (monCounter) monCounter.textContent = `${monCount} terpilih`;
+      if (prtCounter) prtCounter.textContent = `${prtCount} terpilih`;
     }
 
-    function onMonitorChecklistChange() {
-      updateKomputerMonitorCounter();
-    }
+    function getUnassignedUnitsForCategory(targetCategory, excludeChecklistIds = []) {
+      const excludedSet = new Set(excludeChecklistIds);
 
-    function getMonitorCandidates(editingDevice = currentEditingDevice, initialSelectedIds = null) {
-      const currentChecked = getCheckedValues('monitorChecklist');
-      const selectedIds = new Set(
-        Array.isArray(initialSelectedIds)
-          ? initialSelectedIds
-          : currentChecked.length > 0
-            ? currentChecked
-            : (editingDevice?.connected_monitors || [])
-      );
-
-      const connectedToOtherPcIds = new Set();
+      const usedIds = new Set();
       devices.forEach((d) => {
-        if (d.category === 'Komputer' && d.id !== editingDevice?.id && d.status !== 'Disposal') {
-          (d.connected_monitors || []).forEach((mId) => connectedToOtherPcIds.add(mId));
+        if (d.status === 'Disposal') return;
+        if (d.category === 'Komputer') {
+          (d.connected_monitors || []).forEach((id) => usedIds.add(id));
+          (d.connected_printers || []).forEach((id) => usedIds.add(id));
+        }
+        if (d.category === 'Panel') {
+          (d.panel_devices || []).forEach((id) => usedIds.add(id));
         }
       });
 
-      const allMonitors = devices.filter(
-        (d) => d.category === 'Monitor' && (d.status !== 'Disposal' || selectedIds.has(d.id))
-      );
-
-      const availableMonitors = allMonitors.filter(
-        (m) => !connectedToOtherPcIds.has(m.id) || selectedIds.has(m.id)
-      );
-
-      return { allMonitors, availableMonitors, connectedToOtherPcIds };
+      return devices
+        .filter((d) => {
+          if (d.category !== targetCategory) return false;
+          if (d.status === 'Disposal' || d.status === 'Rusak') return false;
+          if (usedIds.has(d.id)) return false;
+          if (excludedSet.has(d.id)) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          const aSpare = a.loan_type === 'SPARE' || a.loan_type === 'PINJAMAN' ? 0 : 1;
+          const bSpare = b.loan_type === 'SPARE' || b.loan_type === 'PINJAMAN' ? 0 : 1;
+          if (aSpare !== bSpare) return aSpare - bSpare;
+          return String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true });
+        });
     }
 
-    function refreshMonitorChecklist(selectedIdsOverride = null) {
-      const currentPcId = currentEditingDevice?.id || null;
-      const alreadySelectedMonitors =
-        selectedIdsOverride !== null
-          ? selectedIdsOverride
-          : getCheckedValues('monitorChecklist').length > 0
-            ? getCheckedValues('monitorChecklist')
-            : (currentEditingDevice?.connected_monitors || []);
+    function populateSpareSupportDropdown(targetCategory) {
+      const selectEl = document.getElementById(`spareSelect${targetCategory}`);
+      if (!selectEl) return;
 
-      const { allMonitors, availableMonitors } = getMonitorCandidates(currentEditingDevice, alreadySelectedMonitors);
-      const listToShow = showAllMonitors ? allMonitors : availableMonitors;
-      const hiddenConnectedCount = allMonitors.length - availableMonitors.length;
+      const checklistId =
+        targetCategory === 'Monitor'
+          ? 'monitorChecklist'
+          : targetCategory === 'Printer'
+            ? 'printerChecklist'
+            : 'panelSwitchChecklist';
+      const alreadyChecked = getCheckedValues(checklistId);
+      const candidates = getUnassignedUnitsForCategory(targetCategory, alreadyChecked);
 
-      const toggleBtn = document.getElementById('toggleAllMonitorsBtn');
-      if (toggleBtn) {
-        toggleBtn.textContent = showAllMonitors
-          ? 'Hanya Belum Terpasang'
-          : `Tampilkan Semua (${allMonitors.length})`;
-      }
+      selectEl.innerHTML =
+        `<option value="">-- Pilih ${escapeHtml(targetCategory)} Spare / Belum Terpasang (${candidates.length}) --</option>` +
+        candidates
+          .map((u) => {
+            const codeTxt = formatDisplayCode(u.code);
+            const tag =
+              u.loan_type === 'SPARE'
+                ? ' • Spare'
+                : u.loan_type === 'PINJAMAN'
+                  ? ' • Pinjaman'
+                  : ` • ${u.location || 'Stok'}`;
+            return `<option value="${escapeHtml(u.id)}">[${escapeHtml(codeTxt)}] ${escapeHtml(u.name)}${escapeHtml(tag)}</option>`;
+          })
+          .join('');
+    }
 
-      const hintEl = document.getElementById('availableMonitorHint');
-      if (hintEl) {
-        if (showAllMonitors) {
-          hintEl.textContent = `Menampilkan seluruh ${allMonitors.length} monitor (termasuk yang sedang terkoneksi ke unit lain).`;
-        } else if (hiddenConnectedCount > 0) {
-          hintEl.textContent = `${availableMonitors.length} monitor belum terpasang/terkoneksi (${hiddenConnectedCount} monitor terhubung disembunyikan).`;
-        } else {
-          hintEl.textContent = `${availableMonitors.length} monitor belum terpasang/terkoneksi tersedia.`;
+    function toggleSpareUnitPicker(targetCategory, forceState = null) {
+      const box = document.getElementById(`sparePicker${targetCategory}`);
+      if (!box) return;
+
+      const shouldOpen = forceState !== null ? forceState : box.classList.contains('hidden');
+      box.classList.toggle('hidden', !shouldOpen);
+
+      if (shouldOpen) {
+        populateSpareSupportDropdown(targetCategory);
+        const originInput = document.getElementById(`spareOrigin${targetCategory}`);
+        if (originInput && !originInput.value.trim()) {
+          const checklistId =
+            targetCategory === 'Monitor'
+              ? 'monitorChecklist'
+              : targetCategory === 'Printer'
+                ? 'printerChecklist'
+                : 'panelSwitchChecklist';
+          const checkedUnits = getCheckedValues(checklistId).map(getDeviceById).filter(Boolean);
+          const brokenOrService = checkedUnits.find((u) => u.status === 'Service' || u.status === 'Rusak');
+          if (brokenOrService) {
+            originInput.value = `Menggantikan ${formatDisplayCode(brokenOrService.code)} (${brokenOrService.name} • ${getStatusLabel(brokenOrService.status)})`;
+          }
         }
       }
-
-      renderChecklist(
-        'monitorChecklist',
-        listToShow,
-        alreadySelectedMonitors,
-        false,
-        showAllMonitors
-          ? 'Belum ada unit monitor yang terdaftar.'
-          : 'Semua monitor sudah terpasang/terkoneksi. Klik "Tampilkan Semua" bila perlu memilih monitor lain.'
-      );
-
-      const qMon = document.getElementById('filterMonitorInput')?.value || '';
-      if (qMon) filterChecklist('monitorChecklist', qMon);
-
-      updateKomputerMonitorCounter();
     }
 
-    function toggleShowAllMonitors() {
-      showAllMonitors = !showAllMonitors;
-      refreshMonitorChecklist();
+    function connectSpareSupportUnit(targetCategory) {
+      const selectEl = document.getElementById(`spareSelect${targetCategory}`);
+      const modeEl = document.getElementById(`spareMode${targetCategory}`);
+      const originEl = document.getElementById(`spareOrigin${targetCategory}`);
+
+      const unitId = selectEl?.value || '';
+      if (!unitId) {
+        showToast(`Pilih unit ${targetCategory} spare / belum terpasang terlebih dahulu.`);
+        return;
+      }
+
+      const unit = getDeviceById(unitId);
+      if (!unit) return;
+
+      const loanType = modeEl?.value || 'SPARE';
+      const originText = originEl?.value.trim() || '';
+
+      pendingSpareUnitUpdates[unitId] = {
+        loan_type: loanType,
+        loan_origin: originText
+      };
+
+      const checklistId =
+        targetCategory === 'Monitor'
+          ? 'monitorChecklist'
+          : targetCategory === 'Printer'
+            ? 'printerChecklist'
+            : 'panelSwitchChecklist';
+
+      const currentChecked = Array.from(new Set([...getCheckedValues(checklistId), unitId]));
+
+      if (targetCategory === 'Monitor') {
+        const currentPcId = currentEditingDevice?.id || null;
+        const assignedMonitorIds = new Set();
+        devices.forEach((d) => {
+          if (d.category === 'Komputer' && d.id !== currentPcId) {
+            (d.connected_monitors || []).forEach((mId) => assignedMonitorIds.add(mId));
+          }
+        });
+        const list = devices.filter(
+          (d) =>
+            d.category === 'Monitor' &&
+            (d.status !== 'Disposal' || currentChecked.includes(d.id)) &&
+            (!assignedMonitorIds.has(d.id) || currentChecked.includes(d.id))
+        );
+        renderChecklist('monitorChecklist', list, currentChecked, false);
+        updateKomputerPeripheralCounters();
+      } else if (targetCategory === 'Printer') {
+        const currentPcId = currentEditingDevice?.id || null;
+        const assignedPrinterIds = new Set();
+        devices.forEach((d) => {
+          if (d.category === 'Komputer' && d.id !== currentPcId) {
+            (d.connected_printers || []).forEach((pId) => assignedPrinterIds.add(pId));
+          }
+        });
+        const list = devices.filter(
+          (d) =>
+            d.category === 'Printer' &&
+            (d.status !== 'Disposal' || currentChecked.includes(d.id)) &&
+            (!assignedPrinterIds.has(d.id) || currentChecked.includes(d.id))
+        );
+        renderChecklist('printerChecklist', list, currentChecked, false);
+        updateKomputerPeripheralCounters();
+      } else if (targetCategory === 'Switch') {
+        const availableSwitches = getAvailablePanelCategoryDevices('Switch', currentEditingDevice, currentChecked);
+        renderChecklist('panelSwitchChecklist', availableSwitches, currentChecked, false);
+        updatePanelSelectedCounter();
+      }
+
+      if (originEl) originEl.value = '';
+      toggleSpareUnitPicker(targetCategory, false);
+      showToast(
+        `${formatDisplayCode(unit.code)} (${unit.name}) dipasang sebagai ${getLoanTypeLabel(loanType)} tanpa memutus unit asli.`
+      );
     }
 
     // =========================================================
@@ -2823,17 +3008,29 @@
       secPnl.classList.toggle('hidden', cat !== 'Panel');
       secUps.classList.toggle('hidden', cat !== 'Komputer' && cat !== 'Panel');
 
+      ['Monitor', 'Printer', 'Switch'].forEach((c) => toggleSpareUnitPicker(c, false));
+
       if (cat === 'Komputer') {
         const currentPcId = editingDevice?.id || null;
         const alreadySelectedMonitors = editingDevice?.connected_monitors || [];
         const alreadySelectedPrinters = editingDevice?.connected_printers || [];
 
+        const assignedMonitorIds = new Set();
         const assignedPrinterIds = new Set();
         devices.forEach((d) => {
           if (d.category === 'Komputer' && d.id !== currentPcId) {
+            (d.connected_monitors || []).forEach((mId) => assignedMonitorIds.add(mId));
             (d.connected_printers || []).forEach((pId) => assignedPrinterIds.add(pId));
           }
         });
+
+        // Default tetap hanya monitor yang belum terpasang (plus yang sudah terhubung ke PC ini)
+        const availableMonitors = devices.filter(
+          (d) =>
+            d.category === 'Monitor' &&
+            (d.status !== 'Disposal' || alreadySelectedMonitors.includes(d.id)) &&
+            (!assignedMonitorIds.has(d.id) || alreadySelectedMonitors.includes(d.id))
+        );
 
         const availablePrinters = devices.filter(
           (d) =>
@@ -2842,21 +3039,29 @@
             (!assignedPrinterIds.has(d.id) || alreadySelectedPrinters.includes(d.id))
         );
 
+        document.getElementById('availableMonitorHint').textContent =
+          `${availableMonitors.length} monitor belum terpasang tersedia.`;
         document.getElementById('availablePrinterHint').textContent =
-          `${availablePrinters.length} printer tersedia.`;
+          `${availablePrinters.length} printer belum terpasang tersedia.`;
 
         document.getElementById('filterMonitorInput').value = '';
         document.getElementById('filterPrinterInput').value = '';
 
-        refreshMonitorChecklist(alreadySelectedMonitors);
-
+        renderChecklist(
+          'monitorChecklist',
+          availableMonitors,
+          alreadySelectedMonitors,
+          false,
+          'Semua monitor sudah terpasang. Gunakan "+ Monitor Spare / Pinjaman" untuk menambah pengganti.'
+        );
         renderChecklist(
           'printerChecklist',
           availablePrinters,
           alreadySelectedPrinters,
           false,
-          'Semua printer sudah terhubung atau belum ada unit printer baru.'
+          'Semua printer sudah terpasang. Gunakan "+ Printer Spare / Pinjaman" untuk menambah pengganti.'
         );
+        updateKomputerPeripheralCounters();
       }
 
       if (cat === 'Panel') {
@@ -2925,7 +3130,7 @@
       const form = document.getElementById('deviceForm');
       form.reset();
       tempManualItems = [];
-      showAllMonitors = false;
+      pendingSpareUnitUpdates = {};
       showAllUpsOptions = false;
       const upsSearchEl = document.getElementById('searchUpsSelectInput');
       if (upsSearchEl) upsSearchEl.value = '';
@@ -2969,6 +3174,7 @@
 
     function closeModal() {
       currentEditingDevice = null;
+      pendingSpareUnitUpdates = {};
       document.getElementById('deviceModal').classList.add('hidden');
     }
 
@@ -3033,6 +3239,45 @@
           throw new Error(json.error || 'Gagal menyimpan data.');
         }
 
+        // Perbarui status SPARE / PINJAMAN pada unit pendukung (Monitor/Printer/Switch) yang baru dipasangkan
+        const allConnectedIds = new Set([
+          ...(payload.connected_monitors || []),
+          ...(payload.connected_printers || []),
+          ...(payload.panel_devices || [])
+        ]);
+
+        for (const [supportId, spareMeta] of Object.entries(pendingSpareUnitUpdates)) {
+          if (!allConnectedIds.has(supportId)) continue;
+          const supportUnit = getDeviceById(supportId);
+          if (!supportUnit) continue;
+
+          const hostLabel = `${formatDisplayCode(payload.code)} (${payload.name})`;
+          const autoOrigin = spareMeta.loan_origin
+            ? `${spareMeta.loan_origin} — Dipasang pada ${hostLabel}`
+            : `Dipasang sementara pada ${hostLabel}`;
+
+          const supportPayload = {
+            ...supportUnit,
+            status: 'Normal',
+            location: payload.location || supportUnit.location,
+            pic: payload.pic || supportUnit.pic,
+            loan_type: spareMeta.loan_type,
+            loan_origin: autoOrigin,
+            new_logs: [
+              {
+                action_type: 'Spare / Pinjaman',
+                summary: `Dipasang sebagai ${getLoanTypeLabel(spareMeta.loan_type)} pada ${hostLabel}${spareMeta.loan_origin ? ' (' + spareMeta.loan_origin + ')' : ''}`
+              }
+            ]
+          };
+
+          await fetch(API_ENDPOINT, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(supportPayload)
+          });
+        }
+
         if (json.device && json.device.status && json.device.status !== chosenStatus) {
           alert(
             `Perhatian: Anda memilih status "${getStatusLabel(chosenStatus)}", tetapi server menyimpannya sebagai "${json.device.status}". Pastikan file api/devices.js sudah mengizinkan status "Service" dan "Disposal".`
@@ -3082,7 +3327,7 @@
     }
 
     function exportCSV() {
-      const headers = ['Kode Aset', 'Nama', 'Kategori', 'Kepemilikan', 'Keterangan Pinjaman / Unit Spare', 'Lokasi', 'PIC', 'Status Unit', 'Status UPS', 'Unit UPS', 'Koneksi / Isi', 'Catatan'];
+      const headers = ['Kode Aset', 'Nama', 'Kategori', 'Kepemilikan', 'Asal / Pengganti', 'Lokasi', 'PIC', 'Status Unit', 'Status UPS', 'Unit UPS', 'Koneksi / Isi', 'Catatan'];
       const rows = devices.map((d) => {
         const upsName = d.ups_id ? getDeviceLabelById(d.ups_id) || '' : '';
         const upsStatusText = PRIMARY_CATEGORIES.includes(d.category)
