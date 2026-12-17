@@ -914,7 +914,7 @@
       if (!('serviceWorker' in navigator)) return;
 
       const swCode = `
-        const CACHE_NAME = 'infratrack-v1';
+        const CACHE_NAME = 'infratrack-v2';
 
         self.addEventListener('install', (event) => {
           event.waitUntil(
@@ -1097,6 +1097,25 @@
     let showAllUpsOptions = false;
     let upsSelectCandidates = [];
 
+    function normalizeIdArray(val) {
+      let arr = val;
+      if (typeof arr === 'string' && arr.trim()) {
+        try {
+          arr = JSON.parse(arr);
+        } catch {
+          arr = arr.split(',').map((s) => s.trim());
+        }
+      }
+      if (!Array.isArray(arr)) return [];
+      return Array.from(
+        new Set(
+          arr
+            .map((x) => (x !== null && x !== undefined ? String(x).trim() : ''))
+            .filter(Boolean)
+        )
+      );
+    }
+
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
@@ -1131,7 +1150,7 @@
       const prefix = `NOLBL-${tag}-`;
       const used = new Set(
         devices
-          .filter((d) => d.id !== excludeDeviceId)
+          .filter((d) => String(d.id) !== String(excludeDeviceId || ''))
           .map((d) => String(d.code || '').trim().toUpperCase())
       );
 
@@ -1251,7 +1270,7 @@
         });
       }
 
-      if ((oldDev.ups_status || '') !== (newPayload.ups_status || '') || (oldDev.ups_id || '') !== (newPayload.ups_id || '')) {
+      if ((oldDev.ups_status || '') !== (newPayload.ups_status || '') || String(oldDev.ups_id || '') !== String(newPayload.ups_id || '')) {
         const upsObj = newPayload.ups_id ? getDeviceById(newPayload.ups_id) : null;
         const upsText = upsObj ? ` (${formatDisplayCode(upsObj.code)} - ${upsObj.name})` : '';
         logs.push({
@@ -1260,12 +1279,12 @@
         });
       }
 
-      const oldMon = JSON.stringify([...(oldDev.connected_monitors || [])].sort());
-      const newMon = JSON.stringify([...(newPayload.connected_monitors || [])].sort());
-      const oldPrt = JSON.stringify([...(oldDev.connected_printers || [])].sort());
-      const newPrt = JSON.stringify([...(newPayload.connected_printers || [])].sort());
-      const oldPnl = JSON.stringify([...(oldDev.panel_devices || [])].sort());
-      const newPnl = JSON.stringify([...(newPayload.panel_devices || [])].sort());
+      const oldMon = JSON.stringify(normalizeIdArray(oldDev.connected_monitors).sort());
+      const newMon = JSON.stringify(normalizeIdArray(newPayload.connected_monitors).sort());
+      const oldPrt = JSON.stringify(normalizeIdArray(oldDev.connected_printers).sort());
+      const newPrt = JSON.stringify(normalizeIdArray(newPayload.connected_printers).sort());
+      const oldPnl = JSON.stringify(normalizeIdArray(oldDev.panel_devices).sort());
+      const newPnl = JSON.stringify(normalizeIdArray(newPayload.panel_devices).sort());
 
       if (oldMon !== newMon || oldPrt !== newPrt || oldPnl !== newPnl) {
         logs.push({
@@ -1375,14 +1394,18 @@
         if (!res.ok || !json.ok) {
           throw new Error(json.error || `HTTP ${res.status}`);
         }
-       devices = (json.devices || [])
+        devices = (json.devices || [])
           .map((d) => ({
             ...d,
             id: String(d.id),
-            connected_monitors: (d.connected_monitors || []).map(String),
-            connected_printers: (d.connected_printers || []).map(String),
-            panel_devices: (d.panel_devices || []).map(String),
-            panel_manual_items: (d.panel_manual_items || []).map(String)
+            connected_monitors: normalizeIdArray(d.connected_monitors),
+            connected_printers: normalizeIdArray(d.connected_printers),
+            panel_devices: normalizeIdArray(d.panel_devices),
+            panel_manual_items: normalizeIdArray(d.panel_manual_items),
+            ups_id:
+              d.ups_id !== undefined && d.ups_id !== null && String(d.ups_id).trim() !== ''
+                ? String(d.ups_id).trim()
+                : null
           }))
           .sort((a, b) =>
             String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true })
@@ -1522,28 +1545,29 @@
     }
 
     function isPeripheralUnassigned(device) {
+      const devId = String(device.id);
       if (device.status === 'Disposal') return false;
       if (device.category === 'Monitor') {
         return !devices.some(
-          (d) => d.category === 'Komputer' && d.status !== 'Disposal' && (d.connected_monitors || []).includes(device.id)
+          (d) => d.category === 'Komputer' && d.status !== 'Disposal' && (d.connected_monitors || []).map(String).includes(devId)
         );
       }
       if (device.category === 'Printer') {
         return !devices.some(
-          (d) => d.category === 'Komputer' && d.status !== 'Disposal' && (d.connected_printers || []).includes(device.id)
+          (d) => d.category === 'Komputer' && d.status !== 'Disposal' && (d.connected_printers || []).map(String).includes(devId)
         );
       }
       if (device.category === 'UPS') {
         const usedAsBackup = devices.some(
-          (d) => PRIMARY_CATEGORIES.includes(d.category) && d.status !== 'Disposal' && d.ups_id === device.id
+          (d) => PRIMARY_CATEGORIES.includes(d.category) && d.status !== 'Disposal' && String(d.ups_id || '') === devId
         );
         const insidePanel = devices.some(
-          (d) => d.category === 'Panel' && d.status !== 'Disposal' && (d.panel_devices || []).includes(device.id)
+          (d) => d.category === 'Panel' && d.status !== 'Disposal' && (d.panel_devices || []).map(String).includes(devId)
         );
         return !usedAsBackup && !insidePanel;
       }
       return !devices.some(
-        (d) => d.category === 'Panel' && d.status !== 'Disposal' && (d.panel_devices || []).includes(device.id)
+        (d) => d.category === 'Panel' && d.status !== 'Disposal' && (d.panel_devices || []).map(String).includes(devId)
       );
     }
 
@@ -1645,7 +1669,7 @@
       renderViews();
     }
 
-   function getDeviceById(id) {
+    function getDeviceById(id) {
       const target = String(id ?? '').trim();
       if (!target) return null;
       return devices.find((d) => String(d.id ?? '').trim() === target) || null;
@@ -1658,35 +1682,37 @@
     }
 
     function getSupportParents(device) {
+      const devId = String(device.id);
       const parentMap = new Map();
 
       function addParent(host, relation) {
         if (!host || !host.id) return;
-        if (!parentMap.has(host.id)) {
-          parentMap.set(host.id, { host, relation });
+        const hId = String(host.id);
+        if (!parentMap.has(hId)) {
+          parentMap.set(hId, { host, relation });
         }
       }
 
       if (device.category === 'Monitor') {
         devices
-          .filter((d) => d.category === 'Komputer' && (d.connected_monitors || []).includes(device.id))
+          .filter((d) => d.category === 'Komputer' && (d.connected_monitors || []).map(String).includes(devId))
           .forEach((pc) => addParent(pc, 'Terhubung ke Komputer'));
       }
 
       if (device.category === 'Printer') {
         devices
-          .filter((d) => d.category === 'Komputer' && (d.connected_printers || []).includes(device.id))
+          .filter((d) => d.category === 'Komputer' && (d.connected_printers || []).map(String).includes(devId))
           .forEach((pc) => addParent(pc, 'Terhubung ke Komputer'));
       }
 
       if (device.category === 'UPS') {
         devices
-          .filter((d) => PRIMARY_CATEGORIES.includes(d.category) && d.ups_id === device.id)
+          .filter((d) => PRIMARY_CATEGORIES.includes(d.category) && String(d.ups_id || '') === devId)
           .forEach((host) => addParent(host, `Backup Daya (${host.category})`));
       }
 
       devices
-        .filter((d) => d.category === 'Panel' && (d.panel_devices || []).includes(device.id))
+        .filter((d) => d.category === 'Panel' && (d.panel_devices || []).map(String).includes(devId))
         .forEach((pnl) => addParent(pnl, 'Terpasang di Dalam Panel'));
 
       return Array.from(parentMap.values());
@@ -2659,6 +2685,7 @@
 
     function renderChecklist(containerId, items, selectedIds, showCategoryTag = false, emptyCustomMessage = '') {
       const container = document.getElementById(containerId);
+      const selectedSet = new Set(normalizeIdArray(selectedIds));
       if (items.length === 0) {
         const msg =
           emptyCustomMessage ||
@@ -2668,8 +2695,9 @@
       }
       container.innerHTML = items
         .map((item) => {
-          const checked = selectedIds.includes(item.id) ? 'checked' : '';
-          const pendingSpare = pendingSpareUnitUpdates[item.id];
+          const itemId = String(item.id);
+          const checked = selectedSet.has(itemId) ? 'checked' : '';
+          const pendingSpare = pendingSpareUnitUpdates[itemId];
           const effectiveLoanType = pendingSpare ? pendingSpare.loan_type : (item.loan_type || 'TETAP');
           const loanBadge =
             effectiveLoanType === 'SPARE'
@@ -2689,7 +2717,7 @@
           return `
             <label data-search="${searchMeta}" class="min-h-[46px] flex items-center justify-between gap-2 text-sm text-slate-800 bg-white px-3 py-2 rounded-xl border border-slate-200 cursor-pointer hover:border-indigo-400">
               <span class="flex items-center gap-2 min-w-0">
-                <input type="checkbox" value="${item.id}" ${checked} class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 shrink-0" />
+                <input type="checkbox" value="${escapeHtml(itemId)}" ${checked} class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 shrink-0" />
                 <span class="font-mono text-xs font-black text-indigo-950 bg-indigo-100 border border-indigo-300 px-2 py-0.5 rounded-md shrink-0">${codeDisplay}</span>
                 <span class="truncate font-medium">${escapeHtml(item.name)}</span>
               </span>
@@ -2714,26 +2742,27 @@
     }
 
     function getUnassignedUnitsForCategory(targetCategory, excludeChecklistIds = []) {
-      const excludedSet = new Set(excludeChecklistIds);
+      const excludedSet = new Set(normalizeIdArray(excludeChecklistIds));
 
       const usedIds = new Set();
       devices.forEach((d) => {
         if (d.status === 'Disposal') return;
         if (d.category === 'Komputer') {
-          (d.connected_monitors || []).forEach((id) => usedIds.add(id));
-          (d.connected_printers || []).forEach((id) => usedIds.add(id));
+          normalizeIdArray(d.connected_monitors).forEach((id) => usedIds.add(id));
+          normalizeIdArray(d.connected_printers).forEach((id) => usedIds.add(id));
         }
         if (d.category === 'Panel') {
-          (d.panel_devices || []).forEach((id) => usedIds.add(id));
+          normalizeIdArray(d.panel_devices).forEach((id) => usedIds.add(id));
         }
       });
 
       return devices
         .filter((d) => {
+          const dId = String(d.id);
           if (d.category !== targetCategory) return false;
           if (d.status === 'Disposal' || d.status === 'Rusak') return false;
-          if (usedIds.has(d.id)) return false;
-          if (excludedSet.has(d.id)) return false;
+          if (usedIds.has(dId)) return false;
+          if (excludedSet.has(dId)) return false;
           return true;
         })
         .sort((a, b) => {
@@ -2770,7 +2799,7 @@
                 : u.loan_type === 'PINJAMAN'
                   ? ' • Pinjaman'
                   : ` • ${u.location || 'Stok'}`;
-            return `<option value="${escapeHtml(u.id)}">[${escapeHtml(codeTxt)}] ${escapeHtml(u.name)}${escapeHtml(tag)}</option>`;
+            return `<option value="${escapeHtml(String(u.id))}">[${escapeHtml(codeTxt)}] ${escapeHtml(u.name)}${escapeHtml(tag)}</option>`;
           })
           .join('');
     }
@@ -2801,7 +2830,7 @@
       const modeEl = document.getElementById(`spareMode${targetCategory}`);
       const originEl = document.getElementById(`spareOrigin${targetCategory}`);
 
-      const unitId = selectEl?.value || '';
+      const unitId = String(selectEl?.value || '').trim();
       if (!unitId) {
         showToast(`Pilih unit ${targetCategory} spare / belum terpasang terlebih dahulu.`);
         return;
@@ -2822,34 +2851,34 @@
       const currentChecked = Array.from(new Set([...getCheckedValues(checklistId), unitId]));
 
       if (targetCategory === 'Monitor') {
-        const currentPcId = currentEditingDevice?.id || null;
+        const currentPcId = currentEditingDevice?.id ? String(currentEditingDevice.id) : null;
         const assignedMonitorIds = new Set();
         devices.forEach((d) => {
-          if (d.category === 'Komputer' && d.id !== currentPcId) {
-            (d.connected_monitors || []).forEach((mId) => assignedMonitorIds.add(mId));
+          if (d.category === 'Komputer' && String(d.id) !== currentPcId) {
+            normalizeIdArray(d.connected_monitors).forEach((mId) => assignedMonitorIds.add(mId));
           }
         });
         const list = devices.filter(
           (d) =>
             d.category === 'Monitor' &&
-            (d.status !== 'Disposal' || currentChecked.includes(d.id)) &&
-            (!assignedMonitorIds.has(d.id) || currentChecked.includes(d.id))
+            (d.status !== 'Disposal' || currentChecked.includes(String(d.id))) &&
+            (!assignedMonitorIds.has(String(d.id)) || currentChecked.includes(String(d.id)))
         );
         renderChecklist('monitorChecklist', list, currentChecked, false);
         updateKomputerPeripheralCounters();
       } else if (targetCategory === 'Printer') {
-        const currentPcId = currentEditingDevice?.id || null;
+        const currentPcId = currentEditingDevice?.id ? String(currentEditingDevice.id) : null;
         const assignedPrinterIds = new Set();
         devices.forEach((d) => {
-          if (d.category === 'Komputer' && d.id !== currentPcId) {
-            (d.connected_printers || []).forEach((pId) => assignedPrinterIds.add(pId));
+          if (d.category === 'Komputer' && String(d.id) !== currentPcId) {
+            normalizeIdArray(d.connected_printers).forEach((pId) => assignedPrinterIds.add(pId));
           }
         });
         const list = devices.filter(
           (d) =>
             d.category === 'Printer' &&
-            (d.status !== 'Disposal' || currentChecked.includes(d.id)) &&
-            (!assignedPrinterIds.has(d.id) || currentChecked.includes(d.id))
+            (d.status !== 'Disposal' || currentChecked.includes(String(d.id))) &&
+            (!assignedPrinterIds.has(String(d.id)) || currentChecked.includes(String(d.id)))
         );
         renderChecklist('printerChecklist', list, currentChecked, false);
         updateKomputerPeripheralCounters();
@@ -2878,13 +2907,14 @@
       const checklistId = PANEL_CHECKLIST_CONFIG[targetCategory].checklistId;
       const currentChecked = getCheckedValues(checklistId);
       const selectedIds = new Set(
-        Array.isArray(initialSelectedIds) ? initialSelectedIds : currentChecked
+        normalizeIdArray(Array.isArray(initialSelectedIds) ? initialSelectedIds : currentChecked)
       );
 
+      const editingId = editingDevice?.id ? String(editingDevice.id) : null;
       const assignedToOtherPanelIds = new Set();
       devices.forEach((d) => {
-        if (d.category === 'Panel' && d.id !== editingDevice?.id && d.status !== 'Disposal') {
-          (d.panel_devices || []).forEach((innerId) => assignedToOtherPanelIds.add(innerId));
+        if (d.category === 'Panel' && String(d.id) !== editingId && d.status !== 'Disposal') {
+          normalizeIdArray(d.panel_devices).forEach((innerId) => assignedToOtherPanelIds.add(innerId));
         }
       });
 
@@ -2894,10 +2924,11 @@
 
       return devices
         .filter((d) => {
-          if (d.id === editingDevice?.id) return false;
+          const dId = String(d.id);
+          if (dId === editingId) return false;
           if (d.category !== targetCategory) return false;
-          if (assignedToOtherPanelIds.has(d.id) && !selectedIds.has(d.id)) return false;
-          if (d.status === 'Disposal' && !selectedIds.has(d.id)) return false;
+          if (assignedToOtherPanelIds.has(dId) && !selectedIds.has(dId)) return false;
+          if (d.status === 'Disposal' && !selectedIds.has(dId)) return false;
           return true;
         })
         .sort((a, b) => {
@@ -3005,12 +3036,14 @@
     }
 
     function getUpsUsageCount(upsId, excludeDeviceId = null) {
+      const targetUps = String(upsId);
+      const excludeId = excludeDeviceId ? String(excludeDeviceId) : null;
       return devices.filter(
         (d) =>
-          d.id !== excludeDeviceId &&
+          String(d.id) !== excludeId &&
           PRIMARY_CATEGORIES.includes(d.category) &&
           d.status !== 'Disposal' &&
-          d.ups_id === upsId
+          String(d.ups_id || '') === targetUps
       ).length;
     }
 
@@ -3024,14 +3057,16 @@
 
     function renderUpsSelectOptions(list, selectedUpsId = '') {
       const select = document.getElementById('fieldUpsId');
+      const selectedStr = String(selectedUpsId || '');
       select.innerHTML =
         `<option value="">-- Tanpa Referensi Kode UPS --</option>` +
         list
           .map((u) => {
-            const usage = getUpsUsageCount(u.id, currentEditingDevice?.id || null);
+            const uId = String(u.id);
+            const usage = getUpsUsageCount(uId, currentEditingDevice?.id || null);
             const usageText = usage > 0 ? ` • Dipakai ${usage} unit` : ' • Kosong';
             const codeText = formatDisplayCode(u.code);
-            return `<option value="${u.id}" ${u.id === selectedUpsId ? 'selected' : ''}>[${escapeHtml(codeText)}] ${escapeHtml(u.name)}${usageText}</option>`;
+            return `<option value="${escapeHtml(uId)}" ${uId === selectedStr ? 'selected' : ''}>[${escapeHtml(codeText)}] ${escapeHtml(u.name)}${usageText}</option>`;
           })
           .join('');
     }
@@ -3053,7 +3088,7 @@
       const nextSelected = !q
         ? currentSelected
         : matched.length > 0
-          ? matched[0].id
+          ? String(matched[0].id)
           : '';
 
       renderUpsSelectOptions(matched, nextSelected);
@@ -3076,15 +3111,17 @@
     }
 
     function populateUpsSelect(selectedUpsId = '', excludeDeviceId = null) {
+      const selectedStr = String(selectedUpsId || '');
       const allUps = devices.filter(
-        (d) => d.category === 'UPS' && (d.status !== 'Disposal' || d.id === selectedUpsId)
+        (d) => d.category === 'UPS' && (d.status !== 'Disposal' || String(d.id) === selectedStr)
       );
 
       upsSelectCandidates = showAllUpsOptions
         ? allUps
         : allUps.filter((u) => {
-            const usage = getUpsUsageCount(u.id, excludeDeviceId);
-            return u.id === selectedUpsId || usage === 0;
+            const uId = String(u.id);
+            const usage = getUpsUsageCount(uId, excludeDeviceId);
+            return uId === selectedStr || usage === 0;
           });
 
       const countEl = document.getElementById('upsSearchCount');
@@ -3093,7 +3130,7 @@
         countEl.textContent = '';
       }
 
-      renderUpsSelectOptions(upsSelectCandidates, selectedUpsId);
+      renderUpsSelectOptions(upsSelectCandidates, selectedStr);
 
       const hiddenCount = allUps.length - upsSelectCandidates.length;
       const toggleBtn = document.getElementById('toggleAllUpsBtn');
@@ -3159,31 +3196,31 @@
       ['Monitor', 'Printer', 'Switch', 'Router', 'NVR'].forEach((c) => toggleSpareUnitPicker(c, false));
 
       if (cat === 'Komputer') {
-        const currentPcId = editingDevice?.id || null;
-        const alreadySelectedMonitors = editingDevice?.connected_monitors || [];
-        const alreadySelectedPrinters = editingDevice?.connected_printers || [];
+        const currentPcId = editingDevice?.id ? String(editingDevice.id) : null;
+        const alreadySelectedMonitors = normalizeIdArray(editingDevice?.connected_monitors);
+        const alreadySelectedPrinters = normalizeIdArray(editingDevice?.connected_printers);
 
         const assignedMonitorIds = new Set();
         const assignedPrinterIds = new Set();
         devices.forEach((d) => {
-          if (d.category === 'Komputer' && d.id !== currentPcId) {
-            (d.connected_monitors || []).forEach((mId) => assignedMonitorIds.add(mId));
-            (d.connected_printers || []).forEach((pId) => assignedPrinterIds.add(pId));
+          if (d.category === 'Komputer' && String(d.id) !== currentPcId) {
+            normalizeIdArray(d.connected_monitors).forEach((mId) => assignedMonitorIds.add(mId));
+            normalizeIdArray(d.connected_printers).forEach((pId) => assignedPrinterIds.add(pId));
           }
         });
 
         const availableMonitors = devices.filter(
           (d) =>
             d.category === 'Monitor' &&
-            (d.status !== 'Disposal' || alreadySelectedMonitors.includes(d.id)) &&
-            (!assignedMonitorIds.has(d.id) || alreadySelectedMonitors.includes(d.id))
+            (d.status !== 'Disposal' || alreadySelectedMonitors.includes(String(d.id))) &&
+            (!assignedMonitorIds.has(String(d.id)) || alreadySelectedMonitors.includes(String(d.id)))
         );
 
         const availablePrinters = devices.filter(
           (d) =>
             d.category === 'Printer' &&
-            (d.status !== 'Disposal' || alreadySelectedPrinters.includes(d.id)) &&
-            (!assignedPrinterIds.has(d.id) || alreadySelectedPrinters.includes(d.id))
+            (d.status !== 'Disposal' || alreadySelectedPrinters.includes(String(d.id))) &&
+            (!assignedPrinterIds.has(String(d.id)) || alreadySelectedPrinters.includes(String(d.id)))
         );
 
         document.getElementById('availableMonitorHint').textContent =
@@ -3212,9 +3249,7 @@
       }
 
       if (cat === 'Panel') {
-        const selectedPanelIds = Array.isArray(editingDevice?.panel_devices)
-          ? editingDevice.panel_devices
-          : [];
+        const selectedPanelIds = normalizeIdArray(editingDevice?.panel_devices);
 
         Object.entries(PANEL_CHECKLIST_CONFIG).forEach(([panelCat, cfg]) => {
           const filterEl = document.getElementById(cfg.filterId);
@@ -3228,7 +3263,7 @@
         });
 
         updatePanelSelectedCounter();
-        tempManualItems = [...(editingDevice?.panel_manual_items || [])];
+        tempManualItems = [...normalizeIdArray(editingDevice?.panel_manual_items)];
         renderManualItemsTags();
       }
 
@@ -3277,7 +3312,7 @@
 
       if (currentEditingDevice) {
         document.getElementById('modalTitle').textContent = `Edit (${formatDisplayCode(currentEditingDevice.code)} - ${currentEditingDevice.name})`;
-        document.getElementById('fieldId').value = currentEditingDevice.id;
+        document.getElementById('fieldId').value = String(currentEditingDevice.id);
         document.getElementById('fieldCategory').value = currentEditingDevice.category;
         document.getElementById('fieldCode').value = isNoLabelCode(currentEditingDevice.code) ? '' : (currentEditingDevice.code || '');
         document.getElementById('fieldName').value = currentEditingDevice.name;
@@ -3313,7 +3348,7 @@
     }
 
     function getCheckedValues(containerId) {
-      return Array.from(document.querySelectorAll(`#${containerId} input[type="checkbox"]:checked`)).map((cb) => cb.value);
+      return Array.from(document.querySelectorAll(`#${containerId} input[type="checkbox"]:checked`)).map((cb) => String(cb.value));
     }
 
     async function handleFormSubmit(e) {
@@ -3322,7 +3357,7 @@
       submitBtn.disabled = true;
       submitBtn.textContent = 'Menyimpan...';
 
-      const id = document.getElementById('fieldId').value;
+      const id = String(document.getElementById('fieldId').value || '').trim();
       const category = document.getElementById('fieldCategory').value;
       const chosenStatus = document.getElementById('fieldStatus').value;
       const prevDevice = id ? getDeviceById(id) : null;
@@ -3353,14 +3388,16 @@
         connected_printers: category === 'Komputer' ? getCheckedValues('printerChecklist') : [],
         panel_devices:
           category === 'Panel'
-            ? [
-                ...getCheckedValues('panelSwitchChecklist'),
-                ...getCheckedValues('panelRouterChecklist'),
-                ...getCheckedValues('panelNvrChecklist'),
-                ...getCheckedValues('panelKomputerChecklist')
-              ]
+            ? Array.from(
+                new Set([
+                  ...getCheckedValues('panelSwitchChecklist'),
+                  ...getCheckedValues('panelRouterChecklist'),
+                  ...getCheckedValues('panelNvrChecklist'),
+                  ...getCheckedValues('panelKomputerChecklist')
+                ])
+              )
             : [],
-        panel_manual_items: category === 'Panel' ? tempManualItems : [],
+        panel_manual_items: category === 'Panel' ? [...tempManualItems] : [],
         ups_status: category === 'Komputer' || category === 'Panel' ? document.getElementById('fieldUpsStatus').value : '',
         ups_id: category === 'Komputer' || category === 'Panel' ? document.getElementById('fieldUpsId').value || null : null
       };
@@ -3385,7 +3422,7 @@
         ]);
 
         for (const [supportId, spareMeta] of Object.entries(pendingSpareUnitUpdates)) {
-          if (!allConnectedIds.has(supportId)) continue;
+          if (!allConnectedIds.has(String(supportId))) continue;
           const supportUnit = getDeviceById(supportId);
           if (!supportUnit) continue;
 
