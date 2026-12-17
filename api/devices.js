@@ -12,6 +12,12 @@ const ALLOWED_CATEGORIES = [
 
 const ALLOWED_STATUSES = ['Normal', 'Standby', 'Service', 'Rusak', 'Disposal'];
 const ALLOWED_LOAN_TYPES = ['TETAP', 'SPARE', 'PINJAMAN'];
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function isValidUuid(val) {
+  return typeof val === 'string' && UUID_REGEX.test(val.trim());
+}
 
 function getSupabaseConfig() {
   const url = (
@@ -167,7 +173,14 @@ function normalizeLogs(existingLogs, newLogs) {
   return [...additions, ...base].slice(0, 100);
 }
 
-function normalizeDeviceRecord(raw, existingRecord = null) {
+function normalizeUuidOrNull(rawVal) {
+  if (rawVal === undefined || rawVal === null) return null;
+  const trimmed = String(rawVal).trim();
+  if (!trimmed) return null;
+  return isValidUuid(trimmed) ? trimmed : null;
+}
+
+function normalizeDeviceRecord(raw, existingRecord = null, { isCreate = false } = {}) {
   const safeRaw = raw && typeof raw === 'object' ? raw : {};
   const code = String(safeRaw.code ?? existingRecord?.code ?? '').trim();
   const category = normalizeCategory(
@@ -202,6 +215,12 @@ function normalizeDeviceRecord(raw, existingRecord = null) {
       ? safeRaw.panel_manual_items
       : existingRecord?.panel_manual_items;
 
+  const nextUpsId = isPrimary
+    ? safeRaw.ups_id !== undefined
+      ? normalizeUuidOrNull(safeRaw.ups_id)
+      : normalizeUuidOrNull(existingRecord?.ups_id)
+    : null;
+
   const record = {
     code,
     name: String(safeRaw.name ?? existingRecord?.name ?? '').trim(),
@@ -223,16 +242,7 @@ function normalizeDeviceRecord(raw, existingRecord = null) {
     ups_status: isPrimary
       ? String(safeRaw.ups_status ?? existingRecord?.ups_status ?? '').trim()
       : '',
-    ups_id:
-      isPrimary && (safeRaw.ups_id !== undefined || existingRecord?.ups_id)
-        ? safeRaw.ups_id !== undefined
-          ? safeRaw.ups_id !== null && String(safeRaw.ups_id).trim() !== ''
-            ? String(safeRaw.ups_id).trim()
-            : null
-          : existingRecord?.ups_id
-            ? String(existingRecord.ups_id).trim()
-            : null
-        : null,
+    ups_id: nextUpsId,
     history_logs: normalizeLogs(
       existingRecord?.history_logs ?? safeRaw.history_logs,
       safeRaw.new_logs
@@ -240,16 +250,19 @@ function normalizeDeviceRecord(raw, existingRecord = null) {
     updated_at: new Date().toISOString()
   };
 
-  if (
-    safeRaw.id !== undefined &&
-    safeRaw.id !== null &&
-    String(safeRaw.id).trim() !== ''
-  ) {
-    record.id = String(safeRaw.id).trim();
-  } else if (existingRecord?.id !== undefined && existingRecord?.id !== null) {
-    record.id = String(existingRecord.id).trim();
-  } else {
-    record.created_at = new Date().toISOString();
+  const candidateId =
+    safeRaw.id !== undefined && safeRaw.id !== null && String(safeRaw.id).trim() !== ''
+      ? String(safeRaw.id).trim()
+      : existingRecord?.id !== undefined && existingRecord?.id !== null
+        ? String(existingRecord.id).trim()
+        : '';
+
+  if (isValidUuid(candidateId)) {
+    record.id = candidateId;
+  }
+
+  if (isCreate && !existingRecord?.created_at) {
+    record.created_at = safeRaw.created_at || new Date().toISOString();
   }
 
   return record;
@@ -267,17 +280,14 @@ async function fetchAllDevicesFromDb() {
     connected_printers: ensureStringArray(d.connected_printers),
     panel_devices: ensureStringArray(d.panel_devices),
     panel_manual_items: ensureStringArray(d.panel_manual_items),
-    ups_id:
-      d.ups_id !== undefined && d.ups_id !== null && String(d.ups_id).trim() !== ''
-        ? String(d.ups_id).trim()
-        : null,
+    ups_id: normalizeUuidOrNull(d.ups_id),
     history_logs: Array.isArray(d.history_logs) ? d.history_logs : []
   }));
 }
 
 async function cleanupRelationsForDeletedId(deletedId) {
   const targetId = String(deletedId || '').trim();
-  if (!targetId) return;
+  if (!isValidUuid(targetId)) return;
   const all = await fetchAllDevicesFromDb();
 
   for (const item of all) {
@@ -293,7 +303,7 @@ async function cleanupRelationsForDeletedId(deletedId) {
     const nextPanelDevices = (item.panel_devices || []).filter(
       (id) => String(id) !== targetId
     );
-    let nextUpsId = item.ups_id ? String(item.ups_id) : null;
+    let nextUpsId = normalizeUuidOrNull(item.ups_id);
 
     if (nextMonitors.length !== (item.connected_monitors || []).length) {
       changed = true;
@@ -356,17 +366,9 @@ export default async function handler(req, res) {
       const body = await parseRequestBody(req);
 
       if (body.action === 'restore' && Array.isArray(body.devices)) {
-        const normalizedList = body.devices.map((item) => {
-          const rec = normalizeDeviceRecord({
-            ...item,
-            id:
-              item.id !== undefined && item.id !== null && String(item.id).trim() !== ''
-                ? String(item.id).trim()
-                : undefined
-          });
-          if (!rec.created_at) rec.created_at = new Date().toISOString();
-          return rec;
-        });
+        const normalizedList = body.devices.map((item) =>
+          normalizeDeviceRecord(item, null, { isCreate: true })
+        );
 
         await supabaseRequest('devices?id=not.is.null', {
           method: 'DELETE'
@@ -393,11 +395,7 @@ export default async function handler(req, res) {
         });
       }
 
-      const record = normalizeDeviceRecord(body, null);
-      if (!record.created_at) {
-        record.created_at = new Date().toISOString();
-      }
-
+      const record = normalizeDeviceRecord(body, null, { isCreate: true });
       const inserted = await supabaseRequest('devices', {
         method: 'POST',
         body: record,
@@ -415,10 +413,10 @@ export default async function handler(req, res) {
       const body = await parseRequestBody(req);
       const id = String(body.id || '').trim();
 
-      if (!id) {
+      if (!id || !isValidUuid(id)) {
         return res.status(400).json({
           ok: false,
-          error: 'ID perangkat wajib disertakan untuk pembaruan.'
+          error: 'ID perangkat (UUID) wajib disertakan dan valid untuk pembaruan.'
         });
       }
 
@@ -437,7 +435,7 @@ export default async function handler(req, res) {
         });
       }
 
-      const updatedRecord = normalizeDeviceRecord(body, existing);
+      const updatedRecord = normalizeDeviceRecord(body, existing, { isCreate: false });
       delete updatedRecord.id;
 
       const updatedRows = await supabaseRequest(
@@ -465,10 +463,10 @@ export default async function handler(req, res) {
         urlObj.searchParams.get('id') || req.query?.id || ''
       ).trim();
 
-      if (!id) {
+      if (!id || !isValidUuid(id)) {
         return res.status(400).json({
           ok: false,
-          error: 'Parameter id wajib disertakan.'
+          error: 'Parameter id (UUID) wajib disertakan dan valid.'
         });
       }
 
