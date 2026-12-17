@@ -149,7 +149,7 @@
           <i data-lucide="cpu" class="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 shrink-0 hidden sm:block"></i>
         </div>
         <p id="statPendukung" class="text-xl sm:text-3xl font-extrabold text-indigo-600 mt-0.5 sm:mt-1.5">0</p>
-        <p class="text-[11px] text-slate-500 mt-1 truncate hidden sm:block">Monitor, Printer, UPS...</p>
+        <p class="text-[11px] text-slate-500 mt-1 truncate hidden sm:block">Monitor, Printer, Router, NVR, UPS...</p>
       </button>
 
       <button onclick="applyStatShortcut('NO_UPS')" id="card-NO_UPS" class="stat-card text-left bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 hover:border-orange-400 transition shadow-2xs sm:shadow-sm active:scale-[0.98]">
@@ -345,6 +345,8 @@
                 <option value="Monitor">Monitor</option>
                 <option value="Printer">Printer</option>
                 <option value="Switch">Switch</option>
+                <option value="Router">Router</option>
+                <option value="NVR">NVR</option>
                 <option value="UPS">UPS</option>
                 <option value="Lainnya">Lainnya</option>
               </optgroup>
@@ -891,7 +893,7 @@
     // =========================================================
     const API_ENDPOINT = '/api/devices';
     const PRIMARY_CATEGORIES = ['Komputer', 'Panel'];
-    const SUPPORT_CATEGORIES = ['Monitor', 'Printer', 'Switch', 'UPS', 'Lainnya'];
+    const SUPPORT_CATEGORIES = ['Monitor', 'Printer', 'Switch', 'Router', 'NVR', 'UPS', 'Lainnya'];
     const ALL_CATEGORIES = [...PRIMARY_CATEGORIES, ...SUPPORT_CATEGORIES];
 
     const CODE_PREFIX_RULES = [
@@ -899,8 +901,10 @@
       { prefixes: ['MNRMY', 'MON'], category: 'Monitor' },
       { prefixes: ['PRRMY', 'PRT'], category: 'Printer' },
       { prefixes: ['SWRMY', 'SWT'], category: 'Switch' },
+      { prefixes: ['RTRMY', 'RTR'], category: 'Router' },
+      { prefixes: ['NVRRMY', 'NVR'], category: 'NVR' },
       { prefixes: ['UPRMY', 'UPS'], category: 'UPS' },
-      { prefixes: ['PNRMY', 'PNL'], category: 'Panel' },
+      { prefixes: ['RACKRMY', 'PNRMY', 'PNL'], category: 'Panel' },
       { prefixes: ['LNRMY', 'LNY'], category: 'Lainnya' }
     ];
 
@@ -909,8 +913,10 @@
       Monitor: 'MNRMY',
       Printer: 'PRRMY',
       Switch: 'SWRMY',
+      Router: 'RTRMY',
+      NVR: 'NVRRMY',
       UPS: 'UPS',
-      Panel: 'PNL',
+      Panel: 'RACKRMY',
       Lainnya: 'LNY'
     };
 
@@ -949,6 +955,8 @@
         Monitor: 'MON',
         Printer: 'PRT',
         Switch: 'SWT',
+        Router: 'RTR',
+        NVR: 'NVR',
         UPS: 'UPS',
         Lainnya: 'LNY'
       };
@@ -2450,7 +2458,7 @@
           onCategoryChange(currentEditingDevice);
         }
       } else {
-        hintEl.textContent = 'Awalan PCRMY, MNRMY, PRRMY, SWRMY otomatis memilih kategori.';
+        hintEl.textContent = 'Awalan PCRMY, RACKRMY, MNRMY, PRRMY, SWRMY, RTRMY, NVRRMY otomatis memilih kategori.';
       }
     }
 
