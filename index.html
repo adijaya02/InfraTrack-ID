@@ -2867,11 +2867,7 @@
       const checklistId = PANEL_CHECKLIST_CONFIG[targetCategory].checklistId;
       const currentChecked = getCheckedValues(checklistId);
       const selectedIds = new Set(
-        Array.isArray(initialSelectedIds)
-          ? initialSelectedIds
-          : currentChecked.length > 0
-            ? currentChecked
-            : (editingDevice?.panel_devices || [])
+        Array.isArray(initialSelectedIds) ? initialSelectedIds : currentChecked
       );
 
       const assignedToOtherPanelIds = new Set();
@@ -2889,8 +2885,8 @@
         .filter((d) => {
           if (d.id === editingDevice?.id) return false;
           if (d.category !== targetCategory) return false;
-          if (d.status === 'Disposal' && !selectedIds.has(d.id)) return false;
           if (assignedToOtherPanelIds.has(d.id) && !selectedIds.has(d.id)) return false;
+          if (d.status === 'Disposal' && !selectedIds.has(d.id)) return false;
           return true;
         })
         .sort((a, b) => {
@@ -3205,16 +3201,18 @@
       }
 
       if (cat === 'Panel') {
-        const selectedPanelIds = editingDevice?.panel_devices || [];
+        const selectedPanelIds = Array.isArray(editingDevice?.panel_devices)
+          ? editingDevice.panel_devices
+          : [];
 
         Object.entries(PANEL_CHECKLIST_CONFIG).forEach(([panelCat, cfg]) => {
+          const filterEl = document.getElementById(cfg.filterId);
+          if (filterEl) filterEl.value = '';
           const available = getAvailablePanelCategoryDevices(panelCat, editingDevice, selectedPanelIds);
           const hintEl = document.getElementById(cfg.hintId);
           if (hintEl) {
             hintEl.textContent = `${available.length} ${panelCat} tersedia (yang sudah di panel lain disembunyikan).`;
           }
-          const filterEl = document.getElementById(cfg.filterId);
-          if (filterEl) filterEl.value = '';
           renderChecklist(cfg.checklistId, available, selectedPanelIds, false, cfg.emptyMsg);
         });
 
