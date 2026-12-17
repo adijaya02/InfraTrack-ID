@@ -877,12 +877,14 @@
       const appleIcon = document.getElementById('appleTouchIconLink');
       if (appleIcon) appleIcon.href = iconUrl;
 
+      const appScopeUrl = `${window.location.origin}/`;
+
       const manifestObj = {
         name: 'InfraTrack ID',
         short_name: 'InfraTrack',
         description: 'Inventaris Perangkat IT, Panel Kelistrikan & Koneksi UPS',
-        start_url: '/',
-        scope: '/',
+        start_url: appScopeUrl,
+        scope: appScopeUrl,
         display: 'standalone',
         orientation: 'any',
         background_color: '#f1f5f9',
@@ -897,10 +899,14 @@
         ]
       };
 
+      const prevManifestLink = document.getElementById('pwaManifestLink');
+      if (prevManifestLink && prevManifestLink.href && prevManifestLink.href.startsWith('blob:')) {
+        URL.revokeObjectURL(prevManifestLink.href);
+      }
+
       const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
       const manifestUrl = URL.createObjectURL(blob);
-      const manifestLink = document.getElementById('pwaManifestLink');
-      if (manifestLink) manifestLink.href = manifestUrl;
+      if (prevManifestLink) prevManifestLink.href = manifestUrl;
     }
 
     async function registerServiceWorker() {
