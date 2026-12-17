@@ -198,8 +198,8 @@
       </button>
     </section>
 
-    <!-- Sub-Filter Kategori, Filter Per Data & Kolom Pencarian -->
-    <section class="bg-white p-3.5 sm:p-4 lg:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+    <!-- Sub-Filter Kategori & Kolom Pencarian -->
+    <section class="bg-white p-3.5 sm:p-4 lg:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3 xl:space-y-0">
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         <div id="subCategoryTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 xl:pb-0"></div>
 
@@ -233,77 +233,6 @@
             Reset
           </button>
         </div>
-      </div>
-
-      <!-- Bar Filter Atribut di Setiap Data -->
-      <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-slate-500 mr-0.5">
-            <i data-lucide="filter" class="w-3.5 h-3.5 text-indigo-600"></i>
-            <span>Filter Data:</span>
-          </span>
-
-          <select
-            id="filterStatusSelect"
-            onchange="onDataFiltersChange()"
-            aria-label="Filter Status Unit"
-            class="min-h-[36px] px-3 py-1 text-xs sm:text-sm font-semibold bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500"
-          >
-            <option value="ALL">Semua Status</option>
-            <option value="Normal">Normal</option>
-            <option value="Standby">Standby</option>
-            <option value="Service">Service</option>
-            <option value="Rusak">Rusak</option>
-          </select>
-
-          <select
-            id="filterLoanSelect"
-            onchange="onDataFiltersChange()"
-            aria-label="Filter Kepemilikan"
-            class="min-h-[36px] px-3 py-1 text-xs sm:text-sm font-semibold bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500"
-          >
-            <option value="ALL">Semua Kepemilikan</option>
-            <option value="TETAP">Milik Sendiri (Tetap)</option>
-            <option value="SPARE">Unit Spare</option>
-            <option value="PINJAMAN">Pinjaman</option>
-          </select>
-
-          <select
-            id="filterUpsSelect"
-            onchange="onDataFiltersChange()"
-            aria-label="Filter Status UPS"
-            class="min-h-[36px] px-3 py-1 text-xs sm:text-sm font-semibold bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500"
-          >
-            <option value="ALL">Semua UPS</option>
-            <option value="NORMAL">UPS Normal</option>
-            <option value="BROKEN">UPS Rusak</option>
-            <option value="NONE">Tanpa UPS</option>
-          </select>
-
-          <select
-            id="filterConnectionSelect"
-            onchange="onDataFiltersChange()"
-            aria-label="Filter Koneksi / Pemasangan"
-            class="min-h-[36px] px-3 py-1 text-xs sm:text-sm font-semibold bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500"
-          >
-            <option value="ALL">Semua Koneksi</option>
-            <option value="ASSIGNED">Terpasang / Ada Relasi</option>
-            <option value="UNASSIGNED">Belum Terpasang / Kosong</option>
-          </select>
-
-          <button
-            type="button"
-            id="clearDataFiltersBtn"
-            onclick="clearDataFiltersOnly()"
-            class="hidden min-h-[36px] px-3 py-1 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition"
-          >
-            Bersihkan Filter Data
-          </button>
-        </div>
-
-        <span id="filteredResultCount" class="text-xs sm:text-sm font-bold text-slate-600">
-          0 data
-        </span>
       </div>
     </section>
 
@@ -1210,10 +1139,6 @@
     let mainTab = 'UTAMA';
     let subCategory = 'Komputer';
     let quickFilter = 'ALL';
-    let dataFilterStatus = 'ALL';
-    let dataFilterLoan = 'ALL';
-    let dataFilterUps = 'ALL';
-    let dataFilterConnection = 'ALL';
     let tempManualItems = [];
     let currentEditingDevice = null;
     let pendingSpareUnitUpdates = {};
@@ -1504,88 +1429,6 @@
       }
     }
 
-    function hasActiveDataFilters() {
-      return (
-        dataFilterStatus !== 'ALL' ||
-        dataFilterLoan !== 'ALL' ||
-        dataFilterUps !== 'ALL' ||
-        dataFilterConnection !== 'ALL'
-      );
-    }
-
-    function syncDataFilterControls() {
-      const statusSel = document.getElementById('filterStatusSelect');
-      const loanSel = document.getElementById('filterLoanSelect');
-      const upsSel = document.getElementById('filterUpsSelect');
-      const connSel = document.getElementById('filterConnectionSelect');
-      const clearBtn = document.getElementById('clearDataFiltersBtn');
-
-      if (statusSel) {
-        const lockedToService = mainTab === 'SERVICE' && dataFilterStatus === 'Service';
-        const lockedToDisposal = mainTab === 'DISPOSAL' && dataFilterStatus === 'Disposal';
-        statusSel.disabled = lockedToService || lockedToDisposal;
-        if (mainTab === 'SERVICE') {
-          statusSel.innerHTML = `
-            <option value="Service">Sedang Diservice</option>
-          `;
-          statusSel.value = 'Service';
-        } else if (mainTab === 'DISPOSAL') {
-          statusSel.innerHTML = `
-            <option value="Disposal">Barang Disposal</option>
-          `;
-          statusSel.value = 'Disposal';
-        } else {
-          statusSel.innerHTML = `
-            <option value="ALL">Semua Status</option>
-            <option value="Normal">Normal</option>
-            <option value="Standby">Standby</option>
-            <option value="Service">Service</option>
-            <option value="Rusak">Rusak</option>
-          `;
-          statusSel.value = dataFilterStatus;
-        }
-      }
-
-      if (loanSel) loanSel.value = dataFilterLoan;
-      if (upsSel) {
-        const showUps = PRIMARY_CATEGORIES.includes(subCategory) || subCategory === 'UPS';
-        upsSel.classList.toggle('hidden', !showUps);
-        if (!showUps) dataFilterUps = 'ALL';
-        upsSel.value = dataFilterUps;
-      }
-
-      if (connSel) connSel.value = dataFilterConnection;
-
-      const anyCustomDataFilter =
-        dataFilterLoan !== 'ALL' ||
-        dataFilterUps !== 'ALL' ||
-        dataFilterConnection !== 'ALL' ||
-        (mainTab !== 'SERVICE' && mainTab !== 'DISPOSAL' && dataFilterStatus !== 'ALL');
-
-      if (clearBtn) clearBtn.classList.toggle('hidden', !anyCustomDataFilter);
-    }
-
-    function onDataFiltersChange() {
-      dataFilterStatus = document.getElementById('filterStatusSelect')?.value || 'ALL';
-      dataFilterLoan = document.getElementById('filterLoanSelect')?.value || 'ALL';
-      dataFilterUps = document.getElementById('filterUpsSelect')?.value || 'ALL';
-      dataFilterConnection = document.getElementById('filterConnectionSelect')?.value || 'ALL';
-
-      syncDataFilterControls();
-      updateResetButtonVisibility();
-      renderViews();
-    }
-
-    function clearDataFiltersOnly() {
-      dataFilterStatus = mainTab === 'SERVICE' ? 'Service' : mainTab === 'DISPOSAL' ? 'Disposal' : 'ALL';
-      dataFilterLoan = 'ALL';
-      dataFilterUps = 'ALL';
-      dataFilterConnection = 'ALL';
-      syncDataFilterControls();
-      updateResetButtonVisibility();
-      renderViews();
-    }
-
     function onSearchChange() {
       const q = document.getElementById('searchInput').value;
       document.getElementById('clearSearchBtn').classList.toggle('hidden', !q);
@@ -1605,11 +1448,7 @@
     function updateResetButtonVisibility() {
       const hasSearch = Boolean(document.getElementById('searchInput').value.trim());
       const hasFilter =
-        mainTab !== 'UTAMA' ||
-        subCategory !== 'Komputer' ||
-        quickFilter !== 'ALL' ||
-        hasActiveDataFilters() ||
-        hasSearch;
+        mainTab !== 'UTAMA' || subCategory !== 'Komputer' || quickFilter !== 'ALL' || hasSearch;
       document.getElementById('resetFilterBtn').classList.toggle('hidden', !hasFilter);
     }
 
@@ -1617,14 +1456,9 @@
       mainTab = 'UTAMA';
       subCategory = 'Komputer';
       quickFilter = 'ALL';
-      dataFilterStatus = 'ALL';
-      dataFilterLoan = 'ALL';
-      dataFilterUps = 'ALL';
-      dataFilterConnection = 'ALL';
       document.getElementById('searchInput').value = '';
       document.getElementById('clearSearchBtn').classList.add('hidden');
       highlightStatCard('ONLY_KOMPUTER');
-      syncDataFilterControls();
       updateResetButtonVisibility();
       renderSubCategoryTabs();
       renderViews();
@@ -1678,7 +1512,6 @@
         setBackendState('connected');
         updateStats();
         renderSubCategoryTabs();
-        syncDataFilterControls();
         updateResetButtonVisibility();
         renderViews();
       } catch (err) {
@@ -1785,45 +1618,36 @@
         mainTab = 'UTAMA';
         subCategory = 'Komputer';
         quickFilter = 'ALL';
-        dataFilterStatus = 'ALL';
       } else if (shortcut === 'ONLY_PANEL') {
         mainTab = 'UTAMA';
         subCategory = 'Panel';
         quickFilter = 'ALL';
-        dataFilterStatus = 'ALL';
       } else if (shortcut === 'PENDUKUNG') {
         mainTab = 'PENDUKUNG';
         subCategory = 'Monitor';
         quickFilter = 'ALL';
-        dataFilterStatus = 'ALL';
       } else if (shortcut === 'NO_UPS') {
         mainTab = 'UTAMA';
         quickFilter = 'NO_UPS';
-        dataFilterStatus = 'ALL';
         ensureSingleCategorySelected();
       } else if (shortcut === 'UPS_BROKEN') {
         mainTab = 'UTAMA';
         quickFilter = 'UPS_BROKEN';
-        dataFilterStatus = 'ALL';
         ensureSingleCategorySelected();
       } else if (shortcut === 'SERVICE') {
         mainTab = 'SERVICE';
         quickFilter = 'ALL';
-        dataFilterStatus = 'Service';
         ensureSingleCategorySelected();
       } else if (shortcut === 'RUSAK') {
         mainTab = 'ALL_ACTIVE';
         quickFilter = 'RUSAK';
-        dataFilterStatus = 'Rusak';
         ensureSingleCategorySelected();
       } else if (shortcut === 'DISPOSAL') {
         mainTab = 'DISPOSAL';
         quickFilter = 'ALL';
-        dataFilterStatus = 'Disposal';
         ensureSingleCategorySelected();
       }
 
-      syncDataFilterControls();
       updateResetButtonVisibility();
       renderSubCategoryTabs();
       renderViews();
@@ -1891,51 +1715,6 @@
       return !devices.some(
         (d) => d.category === 'Panel' && d.status !== 'Disposal' && (d.panel_devices || []).map(String).includes(devId)
       );
-    }
-
-    function hasAnyConnectionOrRelation(device) {
-      if (PRIMARY_CATEGORIES.includes(device.category)) {
-        const hasMon = (device.connected_monitors || []).length > 0;
-        const hasPrt = (device.connected_printers || []).length > 0;
-        const hasPnl = (device.panel_devices || []).length > 0 || (device.panel_manual_items || []).length > 0;
-        const hasUps = Boolean(device.ups_id);
-        return hasMon || hasPrt || hasPnl || hasUps;
-      }
-      return getSupportParents(device).length > 0;
-    }
-
-    function matchesDataFilters(device) {
-      if (dataFilterStatus !== 'ALL' && device.status !== dataFilterStatus) {
-        return false;
-      }
-
-      const loanType = device.loan_type || 'TETAP';
-      if (dataFilterLoan !== 'ALL' && loanType !== dataFilterLoan) {
-        return false;
-      }
-
-      if (dataFilterUps !== 'ALL') {
-        if (PRIMARY_CATEGORIES.includes(device.category)) {
-          const normUps = normalizeUpsStatus(device.ups_status, device.category);
-          const isBroken = hasBrokenUpsOnPrimaryDevice(device);
-          const isNone = normUps === 'Belum Isi UPS' || normUps === 'Belum Ada UPS';
-          if (dataFilterUps === 'NORMAL' && (isBroken || isNone || normUps !== 'UPS Normal')) return false;
-          if (dataFilterUps === 'BROKEN' && !isBroken) return false;
-          if (dataFilterUps === 'NONE' && !isNone) return false;
-        } else if (device.category === 'UPS') {
-          if (dataFilterUps === 'NORMAL' && device.status === 'Rusak') return false;
-          if (dataFilterUps === 'BROKEN' && device.status !== 'Rusak') return false;
-          if (dataFilterUps === 'NONE') return false;
-        }
-      }
-
-      if (dataFilterConnection !== 'ALL') {
-        const connected = hasAnyConnectionOrRelation(device);
-        if (dataFilterConnection === 'ASSIGNED' && !connected) return false;
-        if (dataFilterConnection === 'UNASSIGNED' && connected) return false;
-      }
-
-      return true;
     }
 
     function renderSubCategoryTabs() {
@@ -2015,7 +1794,6 @@
         if (cat === 'Komputer') highlightStatCard('ONLY_KOMPUTER');
         else if (cat === 'Panel') highlightStatCard('ONLY_PANEL');
       }
-      syncDataFilterControls();
       updateResetButtonVisibility();
       renderSubCategoryTabs();
       renderViews();
@@ -2249,7 +2027,6 @@
 
       return scopedList.filter((d) => {
         if (d.category !== subCategory) return false;
-        if (!matchesDataFilters(d)) return false;
 
         if (!query) return true;
 
@@ -2290,11 +2067,6 @@
       const tbody = document.getElementById('tableBody');
       const mobileContainer = document.getElementById('mobileCardsContainer');
       const filtered = getFilteredDevices();
-
-      const countEl = document.getElementById('filteredResultCount');
-      if (countEl) {
-        countEl.textContent = `${filtered.length} data ${subCategory}`;
-      }
 
       if (mainTab === 'UTAMA') {
         thead.innerHTML = `
