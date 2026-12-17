@@ -609,6 +609,142 @@
             ></div>
           </div>
 
+          <!-- Daftar Router di Dalam Panel -->
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <label class="block text-sm font-bold text-slate-700">Router di Dalam Panel</label>
+                  <span id="panelRouterCounter" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">0 terpilih</span>
+                </div>
+                <p id="availablePanelRouterHint" class="text-xs text-slate-500 mt-0.5">Hanya menampilkan Router yang belum masuk panel lain.</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                <button
+                  type="button"
+                  onclick="toggleSpareUnitPicker('Router')"
+                  class="min-h-[38px] px-3 py-1.5 text-xs font-bold text-amber-950 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-xl inline-flex items-center gap-1 transition"
+                >
+                  <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-amber-800"></i>
+                  <span>+ Router Spare</span>
+                </button>
+                <button
+                  type="button"
+                  onclick="selectMatchingLocationInPanel('panelRouterChecklist')"
+                  class="min-h-[38px] px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition"
+                >
+                  + Sama Lokasi
+                </button>
+                <input
+                  type="text"
+                  id="filterPanelRouterInput"
+                  oninput="filterChecklist('panelRouterChecklist', this.value)"
+                  placeholder="Cari router..."
+                  class="min-h-[38px] px-3 py-1.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 w-36 sm:w-44"
+                />
+              </div>
+            </div>
+
+            <div id="sparePickerRouter" class="hidden p-3 sm:p-3.5 rounded-2xl bg-amber-50/90 border border-amber-300 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-amber-950 uppercase tracking-wider">Pasang Router Spare / Pinjaman (Router Asli Tetap Terpasang)</span>
+                <button type="button" onclick="toggleSpareUnitPicker('Router', false)" class="text-xs font-bold text-amber-800 hover:text-amber-950 px-2 py-0.5 rounded-lg hover:bg-amber-200/60">Tutup</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <select id="spareSelectRouter" class="sm:col-span-6 min-h-[40px] px-3 py-1.5 text-xs sm:text-sm bg-white border border-amber-300 rounded-xl focus:ring-2 focus:ring-amber-500">
+                  <option value="">-- Pilih Router Spare / Belum Terpasang --</option>
+                </select>
+                <select id="spareModeRouter" class="sm:col-span-3 min-h-[40px] px-2.5 py-1.5 text-xs sm:text-sm font-semibold bg-white border border-amber-300 rounded-xl focus:ring-2 focus:ring-amber-500">
+                  <option value="SPARE">Unit Spare</option>
+                  <option value="PINJAMAN">Pinjaman</option>
+                </select>
+                <button type="button" onclick="connectSpareSupportUnit('Router')" class="sm:col-span-3 min-h-[40px] px-3 py-1.5 text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-xl transition">
+                  Pasang Spare
+                </button>
+              </div>
+              <input
+                type="text"
+                id="spareOriginRouter"
+                placeholder="Keterangan (opsional), misal: Menggantikan RTRMY001 yang sedang diservice"
+                class="w-full min-h-[38px] px-3 py-1.5 text-xs sm:text-sm bg-white border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500"
+              />
+            </div>
+
+            <div
+              id="panelRouterChecklist"
+              onchange="updatePanelSelectedCounter()"
+              class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2.5 sm:p-3 bg-slate-50 rounded-xl border border-slate-200"
+            ></div>
+          </div>
+
+          <!-- Daftar NVR di Dalam Panel -->
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <label class="block text-sm font-bold text-slate-700">NVR di Dalam Panel</label>
+                  <span id="panelNvrCounter" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-200">0 terpilih</span>
+                </div>
+                <p id="availablePanelNvrHint" class="text-xs text-slate-500 mt-0.5">Hanya menampilkan NVR yang belum masuk panel lain.</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                <button
+                  type="button"
+                  onclick="toggleSpareUnitPicker('NVR')"
+                  class="min-h-[38px] px-3 py-1.5 text-xs font-bold text-amber-950 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-xl inline-flex items-center gap-1 transition"
+                >
+                  <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-amber-800"></i>
+                  <span>+ NVR Spare</span>
+                </button>
+                <button
+                  type="button"
+                  onclick="selectMatchingLocationInPanel('panelNvrChecklist')"
+                  class="min-h-[38px] px-3 py-1.5 text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition"
+                >
+                  + Sama Lokasi
+                </button>
+                <input
+                  type="text"
+                  id="filterPanelNvrInput"
+                  oninput="filterChecklist('panelNvrChecklist', this.value)"
+                  placeholder="Cari NVR..."
+                  class="min-h-[38px] px-3 py-1.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 w-36 sm:w-44"
+                />
+              </div>
+            </div>
+
+            <div id="sparePickerNVR" class="hidden p-3 sm:p-3.5 rounded-2xl bg-amber-50/90 border border-amber-300 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-amber-950 uppercase tracking-wider">Pasang NVR Spare / Pinjaman (NVR Asli Tetap Terpasang)</span>
+                <button type="button" onclick="toggleSpareUnitPicker('NVR', false)" class="text-xs font-bold text-amber-800 hover:text-amber-950 px-2 py-0.5 rounded-lg hover:bg-amber-200/60">Tutup</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <select id="spareSelectNVR" class="sm:col-span-6 min-h-[40px] px-3 py-1.5 text-xs sm:text-sm bg-white border border-amber-300 rounded-xl focus:ring-2 focus:ring-amber-500">
+                  <option value="">-- Pilih NVR Spare / Belum Terpasang --</option>
+                </select>
+                <select id="spareModeNVR" class="sm:col-span-3 min-h-[40px] px-2.5 py-1.5 text-xs sm:text-sm font-semibold bg-white border border-amber-300 rounded-xl focus:ring-2 focus:ring-amber-500">
+                  <option value="SPARE">Unit Spare</option>
+                  <option value="PINJAMAN">Pinjaman</option>
+                </select>
+                <button type="button" onclick="connectSpareSupportUnit('NVR')" class="sm:col-span-3 min-h-[40px] px-3 py-1.5 text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-xl transition">
+                  Pasang Spare
+                </button>
+              </div>
+              <input
+                type="text"
+                id="spareOriginNVR"
+                placeholder="Keterangan (opsional), misal: Menggantikan NVRRMY001 yang sedang diservice"
+                class="w-full min-h-[38px] px-3 py-1.5 text-xs sm:text-sm bg-white border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500"
+              />
+            </div>
+
+            <div
+              id="panelNvrChecklist"
+              onchange="updatePanelSelectedCounter()"
+              class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2.5 sm:p-3 bg-slate-50 rounded-xl border border-slate-200"
+            ></div>
+          </div>
+
           <!-- Daftar Komputer di Dalam Panel -->
           <div class="space-y-2 pt-2 border-t border-slate-100">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -918,6 +1054,37 @@
       UPS: 'UPS',
       Panel: 'RACKRMY',
       Lainnya: 'LNY'
+    };
+
+    const PANEL_CHECKLIST_CONFIG = {
+      Switch: {
+        checklistId: 'panelSwitchChecklist',
+        counterId: 'panelSwitchCounter',
+        hintId: 'availablePanelSwitchHint',
+        filterId: 'filterPanelSwitchInput',
+        emptyMsg: 'Semua Switch sudah masuk ke panel atau belum ada unit Switch baru.'
+      },
+      Router: {
+        checklistId: 'panelRouterChecklist',
+        counterId: 'panelRouterCounter',
+        hintId: 'availablePanelRouterHint',
+        filterId: 'filterPanelRouterInput',
+        emptyMsg: 'Semua Router sudah masuk ke panel atau belum ada unit Router baru.'
+      },
+      NVR: {
+        checklistId: 'panelNvrChecklist',
+        counterId: 'panelNvrCounter',
+        hintId: 'availablePanelNvrHint',
+        filterId: 'filterPanelNvrInput',
+        emptyMsg: 'Semua NVR sudah masuk ke panel atau belum ada unit NVR baru.'
+      },
+      Komputer: {
+        checklistId: 'panelKomputerChecklist',
+        counterId: 'panelKomputerCounter',
+        hintId: 'availablePanelKomputerHint',
+        filterId: 'filterPanelKomputerInput',
+        emptyMsg: 'Semua Komputer sudah masuk ke panel atau belum ada unit Komputer baru.'
+      }
     };
 
     let devices = [];
@@ -1333,7 +1500,6 @@
         (d) => d.ups_status === 'Belum Isi UPS' || d.ups_status === 'Belum Ada UPS' || !d.ups_status
       ).length;
 
-      // Kotak UPS Rusak HANYA menghitung perangkat utama (Komputer & Panel), tidak menghitung perangkat pendukung
       const upsBrokenCount = utamaList.filter(hasBrokenUpsOnPrimaryDevice).length;
 
       document.getElementById('statKomputer').textContent = komputerCount;
@@ -2567,16 +2733,18 @@
         });
     }
 
+    function getChecklistIdByCategory(targetCategory) {
+      if (targetCategory === 'Monitor') return 'monitorChecklist';
+      if (targetCategory === 'Printer') return 'printerChecklist';
+      if (PANEL_CHECKLIST_CONFIG[targetCategory]) return PANEL_CHECKLIST_CONFIG[targetCategory].checklistId;
+      return 'panelSwitchChecklist';
+    }
+
     function populateSpareSupportDropdown(targetCategory) {
       const selectEl = document.getElementById(`spareSelect${targetCategory}`);
       if (!selectEl) return;
 
-      const checklistId =
-        targetCategory === 'Monitor'
-          ? 'monitorChecklist'
-          : targetCategory === 'Printer'
-            ? 'printerChecklist'
-            : 'panelSwitchChecklist';
+      const checklistId = getChecklistIdByCategory(targetCategory);
       const alreadyChecked = getCheckedValues(checklistId);
       const candidates = getUnassignedUnitsForCategory(targetCategory, alreadyChecked);
 
@@ -2607,12 +2775,7 @@
         populateSpareSupportDropdown(targetCategory);
         const originInput = document.getElementById(`spareOrigin${targetCategory}`);
         if (originInput && !originInput.value.trim()) {
-          const checklistId =
-            targetCategory === 'Monitor'
-              ? 'monitorChecklist'
-              : targetCategory === 'Printer'
-                ? 'printerChecklist'
-                : 'panelSwitchChecklist';
+          const checklistId = getChecklistIdByCategory(targetCategory);
           const checkedUnits = getCheckedValues(checklistId).map(getDeviceById).filter(Boolean);
           const brokenOrService = checkedUnits.find((u) => u.status === 'Service' || u.status === 'Rusak');
           if (brokenOrService) {
@@ -2644,13 +2807,7 @@
         loan_origin: originText
       };
 
-      const checklistId =
-        targetCategory === 'Monitor'
-          ? 'monitorChecklist'
-          : targetCategory === 'Printer'
-            ? 'printerChecklist'
-            : 'panelSwitchChecklist';
-
+      const checklistId = getChecklistIdByCategory(targetCategory);
       const currentChecked = Array.from(new Set([...getCheckedValues(checklistId), unitId]));
 
       if (targetCategory === 'Monitor') {
@@ -2685,9 +2842,9 @@
         );
         renderChecklist('printerChecklist', list, currentChecked, false);
         updateKomputerPeripheralCounters();
-      } else if (targetCategory === 'Switch') {
-        const availableSwitches = getAvailablePanelCategoryDevices('Switch', currentEditingDevice, currentChecked);
-        renderChecklist('panelSwitchChecklist', availableSwitches, currentChecked, false);
+      } else if (PANEL_CHECKLIST_CONFIG[targetCategory]) {
+        const availableList = getAvailablePanelCategoryDevices(targetCategory, currentEditingDevice, currentChecked);
+        renderChecklist(PANEL_CHECKLIST_CONFIG[targetCategory].checklistId, availableList, currentChecked, false);
         updatePanelSelectedCounter();
       }
 
@@ -2699,17 +2856,15 @@
     }
 
     function updatePanelSelectedCounter() {
-      const switchCount = getCheckedValues('panelSwitchChecklist').length;
-      const komputerCount = getCheckedValues('panelKomputerChecklist').length;
-
-      const switchCounterEl = document.getElementById('panelSwitchCounter');
-      const komputerCounterEl = document.getElementById('panelKomputerCounter');
-      if (switchCounterEl) switchCounterEl.textContent = `${switchCount} terpilih`;
-      if (komputerCounterEl) komputerCounterEl.textContent = `${komputerCount} terpilih`;
+      Object.values(PANEL_CHECKLIST_CONFIG).forEach(({ checklistId, counterId }) => {
+        const count = getCheckedValues(checklistId).length;
+        const counterEl = document.getElementById(counterId);
+        if (counterEl) counterEl.textContent = `${count} terpilih`;
+      });
     }
 
     function getAvailablePanelCategoryDevices(targetCategory, editingDevice = currentEditingDevice, initialSelectedIds = null) {
-      const checklistId = targetCategory === 'Switch' ? 'panelSwitchChecklist' : 'panelKomputerChecklist';
+      const checklistId = PANEL_CHECKLIST_CONFIG[targetCategory].checklistId;
       const currentChecked = getCheckedValues(checklistId);
       const selectedIds = new Set(
         Array.isArray(initialSelectedIds)
@@ -2750,37 +2905,20 @@
       const secPnl = document.getElementById('sectionPanel');
       if (!secPnl || secPnl.classList.contains('hidden')) return;
 
-      const selectedSwitches = getCheckedValues('panelSwitchChecklist');
-      const selectedKomputers = getCheckedValues('panelKomputerChecklist');
+      Object.entries(PANEL_CHECKLIST_CONFIG).forEach(([cat, cfg]) => {
+        const selectedIds = getCheckedValues(cfg.checklistId);
+        const available = getAvailablePanelCategoryDevices(cat, currentEditingDevice, selectedIds);
 
-      const availableSwitches = getAvailablePanelCategoryDevices('Switch', currentEditingDevice, selectedSwitches);
-      const availableKomputers = getAvailablePanelCategoryDevices('Komputer', currentEditingDevice, selectedKomputers);
+        const hintEl = document.getElementById(cfg.hintId);
+        if (hintEl) {
+          hintEl.textContent = `${available.length} ${cat} tersedia (yang sudah di panel lain disembunyikan).`;
+        }
 
-      document.getElementById('availablePanelSwitchHint').textContent =
-        `${availableSwitches.length} Switch tersedia (yang sudah di panel lain disembunyikan).`;
-      document.getElementById('availablePanelKomputerHint').textContent =
-        `${availableKomputers.length} Komputer tersedia (yang sudah di panel lain disembunyikan).`;
+        renderChecklist(cfg.checklistId, available, selectedIds, false, cfg.emptyMsg);
 
-      renderChecklist(
-        'panelSwitchChecklist',
-        availableSwitches,
-        selectedSwitches,
-        false,
-        'Semua Switch sudah masuk ke panel atau belum ada unit Switch baru.'
-      );
-      renderChecklist(
-        'panelKomputerChecklist',
-        availableKomputers,
-        selectedKomputers,
-        false,
-        'Semua Komputer sudah masuk ke panel atau belum ada unit Komputer baru.'
-      );
-
-      const qSwitch = document.getElementById('filterPanelSwitchInput')?.value || '';
-      if (qSwitch) filterChecklist('panelSwitchChecklist', qSwitch);
-
-      const qKom = document.getElementById('filterPanelKomputerInput')?.value || '';
-      if (qKom) filterChecklist('panelKomputerChecklist', qKom);
+        const q = document.getElementById(cfg.filterId)?.value || '';
+        if (q) filterChecklist(cfg.checklistId, q);
+      });
 
       updatePanelSelectedCounter();
     }
@@ -3011,7 +3149,7 @@
       secPnl.classList.toggle('hidden', cat !== 'Panel');
       secUps.classList.toggle('hidden', cat !== 'Komputer' && cat !== 'Panel');
 
-      ['Monitor', 'Printer', 'Switch'].forEach((c) => toggleSpareUnitPicker(c, false));
+      ['Monitor', 'Printer', 'Switch', 'Router', 'NVR'].forEach((c) => toggleSpareUnitPicker(c, false));
 
       if (cat === 'Komputer') {
         const currentPcId = editingDevice?.id || null;
@@ -3069,31 +3207,16 @@
       if (cat === 'Panel') {
         const selectedPanelIds = editingDevice?.panel_devices || [];
 
-        const availableSwitches = getAvailablePanelCategoryDevices('Switch', editingDevice, selectedPanelIds);
-        const availableKomputers = getAvailablePanelCategoryDevices('Komputer', editingDevice, selectedPanelIds);
-
-        document.getElementById('availablePanelSwitchHint').textContent =
-          `${availableSwitches.length} Switch tersedia (yang sudah di panel lain disembunyikan).`;
-        document.getElementById('availablePanelKomputerHint').textContent =
-          `${availableKomputers.length} Komputer tersedia (yang sudah di panel lain disembunyikan).`;
-
-        document.getElementById('filterPanelSwitchInput').value = '';
-        document.getElementById('filterPanelKomputerInput').value = '';
-
-        renderChecklist(
-          'panelSwitchChecklist',
-          availableSwitches,
-          selectedPanelIds,
-          false,
-          'Semua Switch sudah masuk ke panel atau belum ada unit Switch baru.'
-        );
-        renderChecklist(
-          'panelKomputerChecklist',
-          availableKomputers,
-          selectedPanelIds,
-          false,
-          'Semua Komputer sudah masuk ke panel atau belum ada unit Komputer baru.'
-        );
+        Object.entries(PANEL_CHECKLIST_CONFIG).forEach(([panelCat, cfg]) => {
+          const available = getAvailablePanelCategoryDevices(panelCat, editingDevice, selectedPanelIds);
+          const hintEl = document.getElementById(cfg.hintId);
+          if (hintEl) {
+            hintEl.textContent = `${available.length} ${panelCat} tersedia (yang sudah di panel lain disembunyikan).`;
+          }
+          const filterEl = document.getElementById(cfg.filterId);
+          if (filterEl) filterEl.value = '';
+          renderChecklist(cfg.checklistId, available, selectedPanelIds, false, cfg.emptyMsg);
+        });
 
         updatePanelSelectedCounter();
         tempManualItems = [...(editingDevice?.panel_manual_items || [])];
@@ -3221,7 +3344,12 @@
         connected_printers: category === 'Komputer' ? getCheckedValues('printerChecklist') : [],
         panel_devices:
           category === 'Panel'
-            ? [...getCheckedValues('panelSwitchChecklist'), ...getCheckedValues('panelKomputerChecklist')]
+            ? [
+                ...getCheckedValues('panelSwitchChecklist'),
+                ...getCheckedValues('panelRouterChecklist'),
+                ...getCheckedValues('panelNvrChecklist'),
+                ...getCheckedValues('panelKomputerChecklist')
+              ]
             : [],
         panel_manual_items: category === 'Panel' ? tempManualItems : [],
         ups_status: category === 'Komputer' || category === 'Panel' ? document.getElementById('fieldUpsStatus').value : '',
