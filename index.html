@@ -1548,13 +1548,60 @@
       }
     }
 
-    function getVisibleCategoriesForCurrentMode() {
+    function getBaseListForCurrentTab() {
+      if (mainTab === 'UTAMA') {
+        return devices.filter((d) => PRIMARY_CATEGORIES.includes(d.category) && d.status !== 'Disposal');
+      }
+      if (mainTab === 'PENDUKUNG') {
+        return devices.filter((d) => !PRIMARY_CATEGORIES.includes(d.category) && d.status !== 'Disposal');
+      }
+      if (mainTab === 'SERVICE') {
+        return devices.filter((d) => d.status === 'Service');
+      }
+      if (mainTab === 'DISPOSAL') {
+        return devices.filter((d) => d.status === 'Disposal');
+      }
+      return devices.filter((d) => d.status !== 'Disposal');
+    }
+
+    function getScopedListForCurrentFilter() {
       const baseList = getBaseListForCurrentTab();
+      return baseList.filter((d) => {
+        const isPrimary = PRIMARY_CATEGORIES.includes(d.category);
+        if (quickFilter === 'RUSAK' && d.status !== 'Rusak') return false;
+        if (quickFilter === 'NO_UPS') {
+          const noUps = d.ups_status === 'Belum Isi UPS' || d.ups_status === 'Belum Ada UPS' || !d.ups_status;
+          if (!isPrimary || !noUps) return false;
+        }
+        if (quickFilter === 'UPS_BROKEN') {
+          if (!isPrimary || !hasBrokenUpsOnPrimaryDevice(d)) return false;
+        }
+        if (quickFilter === 'LOAN_SPARE') {
+          if (d.loan_type !== 'SPARE' && d.loan_type !== 'PINJAMAN') return false;
+        }
+        if (quickFilter === 'UNASSIGNED') {
+          if (isPrimary || !isPeripheralUnassigned(d)) return false;
+        }
+        return true;
+      });
+    }
+
+    function getVisibleCategoriesForCurrentMode() {
+      const scopedList = getScopedListForCurrentFilter();
+
+      if (mainTab === 'UTAMA' && quickFilter === 'ALL') {
+        return [...PRIMARY_CATEGORIES];
+      }
+      if (mainTab === 'PENDUKUNG' && quickFilter === 'ALL') {
+        return [...SUPPORT_CATEGORIES];
+      }
+
+      const nonEmpty = ALL_CATEGORIES.filter((cat) => scopedList.some((d) => d.category === cat));
+      if (nonEmpty.length > 0) return nonEmpty;
+
       if (mainTab === 'UTAMA') return [...PRIMARY_CATEGORIES];
       if (mainTab === 'PENDUKUNG') return [...SUPPORT_CATEGORIES];
-
-      const nonEmpty = ALL_CATEGORIES.filter((cat) => baseList.some((d) => d.category === cat));
-      return nonEmpty.length > 0 ? nonEmpty : [...ALL_CATEGORIES];
+      return [...ALL_CATEGORIES];
     }
 
     function ensureSingleCategorySelected() {
@@ -1581,12 +1628,12 @@
         quickFilter = 'ALL';
       } else if (shortcut === 'NO_UPS') {
         mainTab = 'UTAMA';
-        subCategory = 'Komputer';
         quickFilter = 'NO_UPS';
+        ensureSingleCategorySelected();
       } else if (shortcut === 'UPS_BROKEN') {
         mainTab = 'UTAMA';
-        subCategory = 'Panel';
         quickFilter = 'UPS_BROKEN';
+        ensureSingleCategorySelected();
       } else if (shortcut === 'SERVICE') {
         mainTab = 'SERVICE';
         quickFilter = 'ALL';
@@ -1670,25 +1717,9 @@
       );
     }
 
-    function getBaseListForCurrentTab() {
-      if (mainTab === 'UTAMA') {
-        return devices.filter((d) => PRIMARY_CATEGORIES.includes(d.category) && d.status !== 'Disposal');
-      }
-      if (mainTab === 'PENDUKUNG') {
-        return devices.filter((d) => !PRIMARY_CATEGORIES.includes(d.category) && d.status !== 'Disposal');
-      }
-      if (mainTab === 'SERVICE') {
-        return devices.filter((d) => d.status === 'Service');
-      }
-      if (mainTab === 'DISPOSAL') {
-        return devices.filter((d) => d.status === 'Disposal');
-      }
-      return devices.filter((d) => d.status !== 'Disposal');
-    }
-
     function renderSubCategoryTabs() {
       const container = document.getElementById('subCategoryTabs');
-      const baseList = getBaseListForCurrentTab();
+      const scopedList = getScopedListForCurrentFilter();
       const cats = getVisibleCategoriesForCurrentMode();
 
       if (!cats.includes(subCategory)) {
@@ -1697,7 +1728,7 @@
 
       let html = cats
         .map((cat) => {
-          const count = baseList.filter((d) => d.category === cat).length;
+          const count = scopedList.filter((d) => d.category === cat).length;
           const active = subCategory === cat && quickFilter !== 'UNASSIGNED' && quickFilter !== 'LOAN_SPARE';
 
           return `
@@ -1716,7 +1747,7 @@
         })
         .join('');
 
-      const categoryScopedList = baseList.filter((d) => d.category === subCategory);
+      const categoryScopedList = scopedList.filter((d) => d.category === subCategory);
       const loanSpareCount = categoryScopedList.filter((d) => d.loan_type === 'SPARE' || d.loan_type === 'PINJAMAN').length;
       if (loanSpareCount > 0 || quickFilter === 'LOAN_SPARE') {
         const activeLoan = quickFilter === 'LOAN_SPARE';
@@ -1992,27 +2023,10 @@
 
     function getFilteredDevices() {
       const query = document.getElementById('searchInput').value.trim().toLowerCase();
-      const baseList = getBaseListForCurrentTab();
+      const scopedList = getScopedListForCurrentFilter();
 
-      return baseList.filter((d) => {
-        const isPrimary = PRIMARY_CATEGORIES.includes(d.category);
-
+      return scopedList.filter((d) => {
         if (d.category !== subCategory) return false;
-
-        if (quickFilter === 'RUSAK' && d.status !== 'Rusak') return false;
-        if (quickFilter === 'NO_UPS') {
-          const noUps = d.ups_status === 'Belum Isi UPS' || d.ups_status === 'Belum Ada UPS' || !d.ups_status;
-          if (!isPrimary || !noUps) return false;
-        }
-        if (quickFilter === 'UPS_BROKEN') {
-          if (!isPrimary || !hasBrokenUpsOnPrimaryDevice(d)) return false;
-        }
-        if (quickFilter === 'LOAN_SPARE') {
-          if (d.loan_type !== 'SPARE' && d.loan_type !== 'PINJAMAN') return false;
-        }
-        if (quickFilter === 'UNASSIGNED') {
-          if (isPrimary || !isPeripheralUnassigned(d)) return false;
-        }
 
         if (!query) return true;
 
