@@ -64,228 +64,7 @@ async function supabaseRequest(path, { method = 'GET', body = null, prefer = nul
     const msg =
       typeof data === 'object' && data !== null
         ? data.message || data.error || JSON.stringify(data)
-        : String(data || `HTTP ${response.status}`);
-    throw new Error(msg);
-  }
-
-  return data;
-}
-
-function detectCategoryFromCode(code) {
-  const cleaned = String(code || '').trim().toUpperCase();
-  if (!cleaned) return null;
-
-  if (cleaned.startsWith('PCRMY') || cleaned.startsWith('KOM')) return 'Komputer';
-  if (cleaned.startsWith('MNRMY') || cleaned.startsWith('MON')) return 'Monitor';
-  if (cleaned.startsWith('PRRMY') || cleaned.startsWith('PRT')) return 'Printer';
-  if (cleaned.startsWith('SWRMY') || cleaned.startsWith('SWT')) return 'Switch';
-  if (cleaned.startsWith('RTRMY') || cleaned.startsWith('RTR')) return 'Router';
-  if (cleaned.startsWith('NVRRMY') || cleaned.startsWith('NVR')) return 'NVR';
-  if (cleaned.startsWith('UPRMY') || cleaned.startsWith('UPS')) return 'UPS';
-  if (
-    cleaned.startsWith('RACKRMY') ||
-    cleaned.startsWith('PNRMY') ||
-    cleaned.startsWith('PNL')
-  ) {
-    return 'Panel';
-  }
-  if (cleaned.startsWith('LNRMY') || cleaned.startsWith('LNY')) return 'Lainnya';
-
-  return null;
-}
-
-function normalizeCategory(rawCategory, code = '') {
-  const trimmed = String(rawCategory || '').trim();
-  const matched = ALLOWED_CATEGORIES.find(
-    (c) => c.toLowerCase() === trimmed.toLowerCase()
-  );
-  if (matched) return matched;
-
-  const detected = detectCategoryFromCode(code);
-  if (detected) return detected;
-
-  return 'Lainnya';
-}
-
-function normalizeStatus(rawStatus) {
-  const trimmed = String(rawStatus || '').trim();
-  if (trimmed === 'Sedang Diservice') return 'Service';
-  if (trimmed === 'Barang Disposal') return 'Disposal';
-
-  const matched = ALLOWED_STATUSES.find(
-    (s) => s.toLowerCase() === trimmed.toLowerCase()
-  );
-  return matched || 'Normal';
-}
-
-function normalizeLoanType(rawLoanType) {
-  const trimmed = String(rawLoanType || 'TETAP').trim().toUpperCase();
-  if (trimmed === 'PINJAM') return 'PINJAMAN';
-  return ALLOWED_LOAN_TYPES.includes(trimmed) ? trimmed : 'TETAP';
-}
-
-function ensureStringArray(val) {
-  let arr = val;
-  if (typeof arr === 'string' && arr.trim()) {
-    try {
-      arr = JSON.parse(arr);
-    } catch {
-      arr = arr.split(',').map((s) => s.trim());
-    }
-  }
-  if (!Array.isArray(arr)) return [];
-
-  return Array.from(
-    new Set(
-      arr
-        .map((item) => (item !== null && item !== undefined ? String(item).trim() : ''))
-        .filter(Boolean)
-    )
-  );
-}
-
-function normalizeLogs(existingLogs, newLogs) {
-  const base = Array.isArray(existingLogs) ? existingLogs : [];
-  const additions = Array.isArray(newLogs)
-    ? newLogs
-        .filter((l) => l && l.summary)
-        .map((l) => ({
-          action_type: String(l.action_type || 'Log').trim(),
-          summary: String(l.summary).trim(),
-          created_at: l.created_at || new Date().toISOString()
-        }))
-    : [];
-
-  return [...additions, ...base].slice(0, 100);
-}
-
-function normalizeDeviceRecord(raw, existingRecord = null) {
-  const code = String(raw.code ?? existingRecord?.code ?? '').trim();
-  const category = normalizeCategory(
-    raw.category ?? existingRecord?.category,
-    code
-  );
-  const status = normalizeStatus(raw.status ?? existingRecord?.status);
-  const loanType = normalizeLoanType(raw.loan_type ?? existingRecord?.loan_type);
-  const loanOrigin =
-    loanType === 'TETAP'
-      ? ''
-      : String(raw.loan_origin ?? existingRecord?.loan_origin ?? '').trim();
-
-  const isPrimary = category === 'Komputer' || category === 'Panel';
-
-  const record = {
-    code,
-    name: String(raw.name ?? existingRecord?.name ?? '').trim(),
-    category,
-    status,
-    loan_type: loanType,
-    loan_origin: loanOrigin,
-    location: String(raw.location ?? existingRecord?.location ?? '').trim(),
-    pic: String(raw.pic ?? existingRecord?.pic ?? '').trim(),
-    notes: String(raw.notes ?? existingRecord?.notes ?? '').trim(),
-    connected_monitors:
-      category === 'Komputer'
-        ? ensureStringArray(
-            raw.connected_monitors ?? existingRecord?.connected_monitors
-          )
-        : [],
-    connected_printers:
-      category === 'Komputer'
-        ? ensureStringArray(
-            raw.connected_printers ?? existingRecord?.connected_printers
-          )
-        : [],
-    panel_devices:
-      category === 'Panel'
-        ? ensureStringArray(raw.panel_devices ?? existingRecord?.panel_devices)
-        : [],
-    panel_manual_items:
-      category === 'Panel'
-        ? ensureStringArray(
-            raw.panel_manual_items ?? existingRecord?.panel_manual_items
-          )
-        : [],
-    ups_status: isPrimary
-      ? String(raw.ups_status ?? existingRecord?.ups_status ?? '').trim()
-      : '',
-    ups_id:
-      isPrimary && (raw.ups_id !== undefined || existingRecord?.ups_id)
-        ? raw.ups_id !== undefined
-          ? raw.ups_id || null
-          : existingRecord?.ups_id || null
-        : null,
-    history_logs: normalizeLogs(
-      existingRecord?.history_logs ?? raw.history_logs,
-      raw.new_logs
-    ),
-    updated_at: new Date().toISOString()
-  };
-
-  if (raw.id) {
-    record.id = String(raw.id).trim();
-  } else if (existingRecord?.id) {
-    record.id = String(existingRecord.id).trim();
-  } else {
-    record.created_at = new Date().toISOString();
-  }
-
-  return record;
-}
-
-async function fetchAllDevicesFromDb() {
-  const rows = await supabaseRequest(
-    'devices?select=*&order=code.asc,created_at.desc'
-  );
-  return (Array.isArray(rows) ? rows : []).map((d) => ({
-    ...d,
-    category: normalizeCategory(d.category, d.code),
-    status: normalizeStatus(d.status),
-    loan_type: normalizeLoanType(d.loan_type),
-    connected_monitors: ensureStringArray(d.connected_monitors),
-    connected_printers: ensureStringArray(d.connected_printers),
-    panel_devices: ensureStringArray(d.panel_devices),
-    panel_manual_items: ensureStringArray(d.panel_manual_items),
-    history_logs: Array.isArray(d.history_logs) ? d.history_logs : []
-  }));
-}
-
-async function cleanupRelationsForDeletedId(deletedId) {
-  if (!deletedId) return;
-  const all = await fetchAllDevicesFromDb();
-
-  for (const item of all) {
-    if (item.id === deletedId) continue;
-
-    let changed = false;
-    const nextMonitors = (item.connected_monitors || []).filter(
-      (id) => id !== deletedId
-    );
-    const nextPrinters = (item.connected_printers || []).filter(
-      (id) => id !== deletedId
-    );
-    const nextPanelDevices = (item.panel_devices || []).filter(
-      (id) => id !== deletedId
-    );
-    let nextUpsId = item.ups_id || null;
-
-    if (nextMonitors.length !== (item.connected_monitors || []).length) {
-      changed = true;
-    }
-    if (nextPrinters.length !== (item.connected_printers || []).length) {
-      changed = true;
-    }
-    if (nextPanelDevices.length !== (item.panel_devices || []).length) {
-      changed = true;
-    }
-    if (nextUpsId === deletedId) {
-      nextUpsId = null;
-      changed = true;
-    }
-
-    if (changed) {
-      await supabaseRequest(
-        `devices?id=eq.${encodeURIComponent(item.id)}`,
+        : String(data || `HTTP ${response.status}`); throw new Error(msg); }  return data; }  function detectCategoryFromCode(code) { const cleaned = String(code \vert{}\vert{} '').trim().toUpperCase(); if (!cleaned) return null;  if (cleaned.startsWith('PCRMY') \vert{}\vert{} cleaned.startsWith('KOM')) return 'Komputer'; if (cleaned.startsWith('MNRMY') \vert{}\vert{} cleaned.startsWith('MON')) return 'Monitor'; if (cleaned.startsWith('PRRMY') \vert{}\vert{} cleaned.startsWith('PRT')) return 'Printer'; if (cleaned.startsWith('SWRMY') \vert{}\vert{} cleaned.startsWith('SWT')) return 'Switch'; if (cleaned.startsWith('RTRMY') \vert{}\vert{} cleaned.startsWith('RTR')) return 'Router'; if (cleaned.startsWith('NVRRMY') \vert{}\vert{} cleaned.startsWith('NVR')) return 'NVR'; if (cleaned.startsWith('UPRMY') \vert{}\vert{} cleaned.startsWith('UPS')) return 'UPS'; if ( cleaned.startsWith('RACKRMY') \vert{}\vert{} cleaned.startsWith('PNRMY') \vert{}\vert{} cleaned.startsWith('PNL') ) { return 'Panel'; } if (cleaned.startsWith('LNRMY') \vert{}\vert{} cleaned.startsWith('LNY')) return 'Lainnya';  return null; }  function normalizeCategory(rawCategory, code = '') { const trimmed = String(rawCategory \vert{}\vert{} '').trim(); const matched = ALLOWED_CATEGORIES.find( (c) => c.toLowerCase() === trimmed.toLowerCase() ); if (matched) return matched;  const detected = detectCategoryFromCode(code); if (detected) return detected;  return 'Lainnya'; }  function normalizeStatus(rawStatus) { const trimmed = String(rawStatus \vert{}\vert{} '').trim(); if (trimmed === 'Sedang Diservice') return 'Service'; if (trimmed === 'Barang Disposal') return 'Disposal';  const matched = ALLOWED_STATUSES.find( (s) => s.toLowerCase() === trimmed.toLowerCase() ); return matched \vert{}\vert{} 'Normal'; }  function normalizeLoanType(rawLoanType) { const trimmed = String(rawLoanType \vert{}\vert{} 'TETAP').trim().toUpperCase(); if (trimmed === 'PINJAM') return 'PINJAMAN'; return ALLOWED_LOAN_TYPES.includes(trimmed) ? trimmed : 'TETAP'; }  function ensureStringArray(val) { let source = val; if (typeof source === 'string' && source.trim()) { try { source = JSON.parse(source); } catch { source = source.split(',').map((s) => s.trim()); } } if (!Array.isArray(source)) return [];  return Array.from( new Set( source .map((item) => item !== null && item !== undefined ? String(item).trim() : '' ) .filter(Boolean) ) ); }  function normalizeLogs(existingLogs, newLogs) { const base = Array.isArray(existingLogs) ? existingLogs : []; const additions = Array.isArray(newLogs) ? newLogs .filter((l) => l && l.summary) .map((l) => ({ action_type: String(l.action_type \vert{}\vert{} 'Log').trim(), summary: String(l.summary).trim(), created_at: l.created_at \vert{}\vert{} new Date().toISOString() })) : [];  return [...additions, ...base].slice(0, 100); }  function normalizeDeviceRecord(raw, existingRecord = null) { const code = String(raw.code ?? existingRecord?.code ?? '').trim(); const category = normalizeCategory( raw.category ?? existingRecord?.category, code ); const status = normalizeStatus(raw.status ?? existingRecord?.status); const loanType = normalizeLoanType(raw.loan_type ?? existingRecord?.loan_type); const loanOrigin = loanType === 'TETAP' ? '' : String(raw.loan_origin ?? existingRecord?.loan_origin ?? '').trim();  const isPrimary = category === 'Komputer' \vert{}\vert{} category === 'Panel';  const rawMonitors = raw.connected_monitors !== undefined ? raw.connected_monitors : existingRecord?.connected_monitors; const rawPrinters = raw.connected_printers !== undefined ? raw.connected_printers : existingRecord?.connected_printers; const rawPanelDevices = raw.panel_devices !== undefined ? raw.panel_devices : existingRecord?.panel_devices; const rawManualItems = raw.panel_manual_items !== undefined ? raw.panel_manual_items : existingRecord?.panel_manual_items;  const record = { code, name: String(raw.name ?? existingRecord?.name ?? '').trim(), category, status, loan_type: loanType, loan_origin: loanOrigin, location: String(raw.location ?? existingRecord?.location ?? '').trim(), pic: String(raw.pic ?? existingRecord?.pic ?? '').trim(), notes: String(raw.notes ?? existingRecord?.notes ?? '').trim(), connected_monitors: category === 'Komputer' ? ensureStringArray(rawMonitors) : [], connected_printers: category === 'Komputer' ? ensureStringArray(rawPrinters) : [], panel_devices: category === 'Panel' ? ensureStringArray(rawPanelDevices) : [], panel_manual_items: category === 'Panel' ? ensureStringArray(rawManualItems) : [], ups_status: isPrimary ? String(raw.ups_status ?? existingRecord?.ups_status ?? '').trim() : '', ups_id: isPrimary && (raw.ups_id !== undefined \vert{}\vert{} existingRecord?.ups_id) ? raw.ups_id !== undefined ? raw.ups_id !== null && String(raw.ups_id).trim() !== '' ? String(raw.ups_id).trim() : null : existingRecord?.ups_id ? String(existingRecord.ups_id).trim() : null : null, history_logs: normalizeLogs( existingRecord?.history_logs ?? raw.history_logs, raw.new_logs ), updated_at: new Date().toISOString() };  if (raw.id !== undefined && raw.id !== null && String(raw.id).trim() !== '') { record.id = String(raw.id).trim(); } else if (existingRecord?.id !== undefined && existingRecord?.id !== null) { record.id = String(existingRecord.id).trim(); } else { record.created_at = new Date().toISOString(); }  return record; }  async function fetchAllDevicesFromDb() { const rows = await supabaseRequest( 'devices?select=*&order=code.asc,created_at.desc' ); return (Array.isArray(rows) ? rows : []).map((d) => ({ ...d, id: d.id !== undefined && d.id !== null ? String(d.id) : '', category: normalizeCategory(d.category, d.code), status: normalizeStatus(d.status), loan_type: normalizeLoanType(d.loan_type), connected_monitors: ensureStringArray(d.connected_monitors), connected_printers: ensureStringArray(d.connected_printers), panel_devices: ensureStringArray(d.panel_devices), panel_manual_items: ensureStringArray(d.panel_manual_items), ups_id: d.ups_id !== undefined && d.ups_id !== null && String(d.ups_id).trim() !== '' ? String(d.ups_id).trim() : null, history_logs: Array.isArray(d.history_logs) ? d.history_logs : [] })); }  async function cleanupRelationsForDeletedId(deletedId) { const targetId = String(deletedId \vert{}\vert{} '').trim(); if (!targetId) return; const all = await fetchAllDevicesFromDb();  for (const item of all) { if (String(item.id) === targetId) continue;  let changed = false; const nextMonitors = (item.connected_monitors \vert{}\vert{} []).filter( (id) => String(id) !== targetId ); const nextPrinters = (item.connected_printers \vert{}\vert{} []).filter( (id) => String(id) !== targetId ); const nextPanelDevices = (item.panel_devices \vert{}\vert{} []).filter( (id) => String(id) !== targetId ); let nextUpsId = item.ups_id ? String(item.ups_id) : null;  if (nextMonitors.length !== (item.connected_monitors \vert{}\vert{} []).length) { changed = true; } if (nextPrinters.length !== (item.connected_printers \vert{}\vert{} []).length) { changed = true; } if (nextPanelDevices.length !== (item.panel_devices \vert{}\vert{} []).length) { changed = true; } if (nextUpsId === targetId) { nextUpsId = null; changed = true; }  if (changed) { await supabaseRequest( `devices?id=eq.${encodeURIComponent(item.id)}`,
         {
           method: 'PATCH',
           body: {
@@ -333,13 +112,16 @@ export default async function handler(req, res) {
         const normalizedList = body.devices.map((item) => {
           const rec = normalizeDeviceRecord({
             ...item,
-            id: item.id || undefined
+            id:
+              item.id !== undefined && item.id !== null && String(item.id).trim() !== ''
+                ? String(item.id).trim()
+                : undefined
           });
           if (!rec.created_at) rec.created_at = new Date().toISOString();
           return rec;
         });
 
-        await supabaseRequest('devices?id=neq.00000000-0000-0000-0000-000000000000', {
+        await supabaseRequest('devices?id=not.is.null', {
           method: 'DELETE'
         });
 
@@ -394,25 +176,7 @@ export default async function handler(req, res) {
       }
 
       const existingRows = await supabaseRequest(
-        `devices?id=eq.${encodeURIComponent(id)}&select=*`
-      );
-      const existing =
-        Array.isArray(existingRows) && existingRows.length > 0
-          ? existingRows[0]
-          : null;
-
-      if (!existing) {
-        return res.status(404).json({
-          ok: false,
-          error: 'Perangkat tidak ditemukan di database.'
-        });
-      }
-
-      const updatedRecord = normalizeDeviceRecord(body, existing);
-      delete updatedRecord.id;
-
-      const updatedRows = await supabaseRequest(
-        `devices?id=eq.${encodeURIComponent(id)}`,
+        `devices?id=eq.${encodeURIComponent(id)}&select=*` ); const existing = Array.isArray(existingRows) && existingRows.length > 0 ? existingRows[0] : null;  if (!existing) { return res.status(404).json({ ok: false, error: 'Perangkat tidak ditemukan di database.' }); }  const updatedRecord = normalizeDeviceRecord(body, existing); delete updatedRecord.id;  const updatedRows = await supabaseRequest( `devices?id=eq.${encodeURIComponent(id)}`,
         {
           method: 'PATCH',
           body: updatedRecord,
@@ -443,18 +207,7 @@ export default async function handler(req, res) {
         });
       }
 
-      await supabaseRequest(`devices?id=eq.${encodeURIComponent(id)}`, {
-        method: 'DELETE'
-      });
-
-      await cleanupRelationsForDeletedId(id);
-
-      return res.status(200).json({ ok: true, id });
-    }
-
-    return res.status(405).json({
-      ok: false,
-      error: `Method ${req.method} tidak diizinkan.`
+      await supabaseRequest(`devices?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });  await cleanupRelationsForDeletedId(id);  return res.status(200).json({ ok: true, id }); }  return res.status(405).json({ ok: false, error: `Method ${req.method} tidak diizinkan.`
     });
   } catch (err) {
     return res.status(500).json({
