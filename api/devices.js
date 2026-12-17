@@ -125,11 +125,20 @@ function normalizeLoanType(rawLoanType) {
 }
 
 function ensureStringArray(val) {
-  if (!Array.isArray(val)) return [];
+  let arr = val;
+  if (typeof arr === 'string' && arr.trim()) {
+    try {
+      arr = JSON.parse(arr);
+    } catch {
+      arr = arr.split(',').map((s) => s.trim());
+    }
+  }
+  if (!Array.isArray(arr)) return [];
+
   return Array.from(
     new Set(
-      val
-        .map((item) => (typeof item === 'string' ? item.trim() : ''))
+      arr
+        .map((item) => (item !== null && item !== undefined ? String(item).trim() : ''))
         .filter(Boolean)
     )
   );
