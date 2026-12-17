@@ -1375,9 +1375,18 @@
         if (!res.ok || !json.ok) {
           throw new Error(json.error || `HTTP ${res.status}`);
         }
-        devices = (json.devices || []).sort((a, b) =>
-          String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true })
-        );
+       devices = (json.devices || [])
+          .map((d) => ({
+            ...d,
+            id: String(d.id),
+            connected_monitors: (d.connected_monitors || []).map(String),
+            connected_printers: (d.connected_printers || []).map(String),
+            panel_devices: (d.panel_devices || []).map(String),
+            panel_manual_items: (d.panel_manual_items || []).map(String)
+          }))
+          .sort((a, b) =>
+            String(a.code || '').localeCompare(String(b.code || ''), undefined, { numeric: true })
+          );
         setBackendState('connected');
         updateStats();
         renderSubCategoryTabs();
@@ -1636,8 +1645,10 @@
       renderViews();
     }
 
-    function getDeviceById(id) {
-      return devices.find((d) => d.id === id) || null;
+   function getDeviceById(id) {
+      const target = String(id ?? '').trim();
+      if (!target) return null;
+      return devices.find((d) => String(d.id ?? '').trim() === target) || null;
     }
 
     function getDeviceLabelById(id) {
