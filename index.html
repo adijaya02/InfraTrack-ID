@@ -1236,6 +1236,14 @@
       return status || 'Normal';
     }
 
+    function stripLegacyServiceNotes(notes) {
+      return String(notes || '')
+        .replace(/\s*\|\s*\[Service[^\]]*\]/gi, '')
+        .replace(/\[Service[^\]]*\]\s*\|\s*/gi, '')
+        .replace(/\[Service[^\]]*\]/gi, '')
+        .trim();
+    }
+
     function getLatestServiceReason(device) {
       if (!device || device.status !== 'Service') return '';
 
@@ -2381,9 +2389,15 @@
       }
 
       try {
+        const cleanedNotes =
+          device.status === 'Service' && newStatus !== 'Service'
+            ? stripLegacyServiceNotes(device.notes)
+            : device.notes;
+
         const payload = {
           ...device,
           status: newStatus,
+          notes: cleanedNotes,
           new_logs: [
             {
               action_type: 'Status',
@@ -2466,7 +2480,7 @@
       document.getElementById('serviceReasonModal').classList.add('hidden');
     }
 
-    // Menyimpan status Service hanya untuk unit yang dipilih (PC/Panel tidak diubah jadi Service)
+    // Menyimpan status Service + alasan di log saja (tidak menumpuk di Catatan Tambahan)
     async function submitServiceReason(e) {
       e.preventDefault();
       const deviceId = String(document.getElementById('serviceTargetDeviceId').value || '').trim();
@@ -2479,18 +2493,9 @@
       submitBtn.textContent = 'Menyimpan...';
 
       try {
-        const dateTag = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
-        const serviceNoteEntry = `[Service ${dateTag}: ${reason}]`;
-        const updatedNotes = device.notes
-          ? device.notes.includes(reason)
-            ? device.notes
-            : `${device.notes} | ${serviceNoteEntry}`
-          : serviceNoteEntry;
-
         const payload = {
           ...device,
           status: 'Service',
-          notes: updatedNotes,
           new_logs: [
             {
               action_type: 'Service',
