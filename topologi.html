@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>InfraTrack ID — Topologi & Durasi Cek UPS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 h-screen flex flex-col overflow-hidden select-none">
+  <header class="bg-slate-950/90 border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3 z-20">
+    <div class="flex items-center gap-3">
+      <a href="index.html" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold inline-flex items-center gap-1.5">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> Inventaris
+      </a>
+      <div>
+        <h1 class="text-base sm:text-lg font-extrabold tracking-tight">Topologi Kelistrikan & Relasi</h1>
+        <p id="summaryText" class="text-xs text-slate-400">Memuat data...</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+      <span class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">UPS OK</span>
+      <span class="px-2.5 py-1.5 rounded-lg bg-amber-500/25 text-amber-300 border border-amber-500/50">Perlu Dicek (Orange)</span>
+      <span class="px-2.5 py-1.5 rounded-lg bg-rose-500/25 text-rose-300 border border-rose-500/50">Kelamaan (Merah)</span>
+
+      <select id="alertFilter" onchange="renderTopology()" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-100">
+        <option value="ALL">Semua Node</option>
+        <option value="DUE">Orange + Merah</option>
+        <option value="OVERDUE">Hanya Merah</option>
+      </select>
+
+      <button onclick="resetView()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white">Reset View</button>
+    </div>
+  </header>
+
+  <main class="relative flex-1 bg-[#8e9296] overflow-hidden">
+    <svg id="topoSvg" class="w-full h-full cursor-grab active:cursor-grabbing">
+      <g id="viewport">
+        <g id="edgesLayer"></g>
+        <g id="nodesLayer"></g>
+      </g>
+    </svg>
+
+    <aside id="inspector" class="hidden fixed sm:absolute right-3 bottom-3 sm:top-3 sm:bottom-auto w-[calc(100vw-1.5rem)] sm:w-80 bg-slate-950/95 border border-slate-700 rounded-2xl p-4 shadow-2xl space-y-3 z-30">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span id="inspCode" class="font-mono text-xs font-black px-2 py-0.5 rounded bg-indigo-600 text-white"></span>
+          <h2 id="inspName" class="text-base font-extrabold mt-1"></h2>
+          <p id="inspMeta" class="text-xs text-slate-400"></p>
+        </div>
+        <button onclick="closeInspector()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="inspUpsBox" class="p-3 rounded-xl border text-xs space-y-1"></div>
+      <div class="flex gap-2">
+        <button id="markCheckedBtn" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+          Tandai UPS Dicek Hari Ini
+        </button>
+        <a id="openInMainLink" href="index.html" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">
+          Edit
+        </a>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const API_ENDPOINT = '/api/devices';
+    const WARN_DAYS = 21;     // Orange mulai hari ke-21
+    const OVERDUE_DAYS = 30;  // Merah mulai hari ke-30
+    const DAY_MS = 86400000;
+
+    let devices = [];
+    let selectedId = null;
+    let pan = { x: 120, y: 120, scale: 0.9 };
+    let isPanning = false;
+    let startPan = { x: 0, y: 0 };
+
+    const byId = (id) => devices.find((d) => String(d.id) === String(id));
+    const arr = (v) => (Array.isArray(v) ? v.map(String) : []);
+
+    function getLastUpsCheckDate(dev, upsDev) {
+      const candidates = [dev?.ups_last_checked, upsDev?.ups_last_checked].filter(Boolean);
+      const logs = [...(dev?.history_logs || []), ...(upsDev?.history_logs || [])];
+      for (const l of logs) {
+        if (/ups/i.test(String(l.action_type || '') + ' ' + String(l.summary || '')) && l.created_at) {
+          candidates.push(l.created_at);
+        }
+      }
+      const dates = candidates.map((d) => new Date(d).getTime()).filter((t) => !isNaN(t));
+      return dates.length ? new Date(Math.max(...dates)) : null;
+    }
+
+    function getUpsState(dev) {
+      const isPrimary = dev.category === 'Komputer' || dev.category === 'Panel';
+      if (!isPrimary) return { level: 'NONE', label: 'Non-UPS', days: null };
+
+      const upsDev = dev.ups_id ? byId(dev.ups_id) : null;
+      const lastDate = getLastUpsCheckDate(dev, upsDev);
+      const days = lastDate ? Math.floor((Date.now() - lastDate.getTime()) / DAY_MS) : OVERDUE_DAYS + 1;
+
+      if (upsDev?.status === 'Rusak' || dev.ups_status === 'UPS Rusak' || days >= OVERDUE_DAYS) {
+        return { level: 'OVERDUE', label: `Terlambat (${days} hr)`, days };
+      }
+      if (upsDev?.status === 'Service' || days >= WARN_DAYS) {
+        return { level: 'DUE', label: `Perlu Cek (${days} hr)`, days };
+      }
+      return { level: 'OK', label: `OK (${days} hr)`, days };
+    }
+
+    function nodeStyle(dev, upsState) {
+      if (upsState.level === 'OVERDUE') return { fill: '#dc2626', stroke: '#fecaca', text: '#fff' };
+      if (upsState.level === 'DUE') return { fill: '#ea580c', stroke: '#fed7aa', text: '#fff' };
+      if (dev.category === 'Panel') return { fill: '#16a34a', stroke: '#bbf7d0', text: '#fff' };
+      if (dev.category === 'Komputer') return { fill: '#0284c7', stroke: '#bae6fd', text: '#fff' };
+      return { fill: '#7c3aed', stroke: '#ddd6fe', text: '#fff' };
+    }
+
+    function buildTreeLayout() {
+      const active = devices.filter((d) => d.status !== 'Disposal');
+      const panels = active.filter((d) => d.category === 'Panel');
+      const claimed = new Set();
+      const edges = [];
+      const nodes = [];
+
+      const roots = panels.length ? panels : active.filter((d) => d.category === 'Komputer');
+      const spacingX = 240;
+      const spacingY = 135;
+
+      function placeBranch(dev, depth, xStart, xWidth) {
+        const id = String(dev.id);
+        claimed.add(id);
+        const upsState = getUpsState(dev);
+        const x = xStart + xWidth / 2;
+        const y = depth * spacingY;
+        nodes.push({ dev, id, x, y, upsState });
+
+        const children = [];
+        if (dev.category === 'Panel') {
+          arr(dev.panel_devices).map(byId).filter(Boolean).forEach((c) => children.push({ dev: c, kind: 'panel' }));
+        }
+        if (dev.category === 'Komputer') {
+          [...arr(dev.connected_monitors), ...arr(dev.connected_printers)]
+            .map(byId).filter(Boolean).forEach((c) => children.push({ dev: c, kind: 'io' }));
+        }
+        if (dev.ups_id && byId(dev.ups_id)) {
+          children.push({ dev: byId(dev.ups_id), kind: 'ups' });
+        }
+
+        const uniqueChildren = children.filter((c, i, self) =>
+          !claimed.has(String(c.dev.id)) && self.findIndex((x) => String(x.dev.id) === String(c.dev.id)) === i
+        );
+
+        const slice = uniqueChildren.length ? xWidth / uniqueChildren.length : xWidth;
+        uniqueChildren.forEach((c, idx) => {
+          const cx = xStart + idx * slice + slice / 2;
+          const cy = (depth + 1) * spacingY;
+          const edgeColor =
+            c.kind === 'ups'
+              ? (upsState.level === 'OVERDUE' ? '#ef4444' : upsState.level === 'DUE' ? '#f97316' : '#f59e0b')
+              : '#1e293b';
+          edges.push({ x1: x, y1: y + 24, x2: cx, y2: cy - 24, color: edgeColor, dashed: c.kind === 'ups' });
+          placeBranch(c.dev, depth + 1, xStart + idx * slice, slice);
+        });
+      }
+
+      const totalW = Math.max(roots.length, 1) * spacingX * 2;
+      const rootSlice = totalW / Math.max(roots.length, 1);
+      roots.forEach((r, i) => placeBranch(r, 0, i * rootSlice, rootSlice));
+
+      const leftovers = active.filter((d) => !claimed.has(String(d.id)));
+      leftovers.forEach((d, i) => {
+        nodes.push({ dev: d, id: String(d.id), x: -240, y: i * 82, upsState: getUpsState(d) });
+      });
+
+      return { nodes, edges };
+    }
+
+    function renderTopology() {
+      const filter = document.getElementById('alertFilter').value;
+      const { nodes, edges } = buildTreeLayout();
+      const visibleIds = new Set(
+        nodes.filter((n) => {
+          if (filter === 'ALL') return true;
+          if (filter === 'DUE') return n.upsState.level === 'DUE' || n.upsState.level === 'OVERDUE';
+          if (filter === 'OVERDUE') return n.upsState.level === 'OVERDUE';
+          return true;
+        }).map((n) => n.id)
+      );
+
+      const overdueCount = nodes.filter((n) => n.upsState.level === 'OVERDUE').length;
+      const dueCount = nodes.filter((n) => n.upsState.level === 'DUE').length;
+      document.getElementById('summaryText').textContent =
+        `${nodes.length} node • ${dueCount} perlu cek (orange) • ${overdueCount} kelamaan (merah)`;
+
+      const edgesLayer = document.getElementById('edgesLayer');
+      edgesLayer.innerHTML = edges
+        .map((e) => `<line x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}" stroke="${e.color}" stroke-width="2.5" ${e.dashed ? 'stroke-dasharray="6 4"' : ''} />`)
+        .join('');
+
+      const nodesLayer = document.getElementById('nodesLayer');
+      nodesLayer.innerHTML = nodes.map((n) => {
+        const st = nodeStyle(n.dev, n.upsState);
+        const dim = visibleIds.has(n.id) ? 1 : 0.18;
+        const ring = selectedId === n.id ? 'stroke-width="4"' : 'stroke-width="2"';
+        return `
+          <g transform="translate(${n.x - 95}, ${n.y - 26})" opacity="${dim}" onclick="selectNode('${n.id}')" class="cursor-pointer">
+            <rect width="190" height="52" rx="10" fill="${st.fill}" stroke="${st.stroke}" ${ring} />
+            <text x="10" y="21" fill="${st.text}" font-size="12" font-weight="800" font-family="monospace">${escapeXml(n.dev.code || 'NO-CODE')}</text>
+            <text x="10" y="39" fill="${st.text}" font-size="11" opacity="0.95">${escapeXml((n.dev.name || '').slice(0, 24))}</text>
+          </g>
+        `;
+      }).join('');
+
+      applyTransform();
+      lucide.createIcons();
+    }
+
+    function escapeXml(s) {
+      return String(s || '').replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
+    }
+
+    function applyTransform() {
+      document.getElementById('viewport').setAttribute('transform', `translate(${pan.x},${pan.y}) scale(${pan.scale})`);
+    }
+    function resetView() { pan = { x: 120, y: 120, scale: 0.9 }; applyTransform(); }
+
+    const svg = document.getElementById('topoSvg');
+    svg.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('g[onclick]')) return;
+      isPanning = true;
+      startPan = { x: e.clientX - pan.x, y: e.clientY - pan.y };
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!isPanning) return;
+      pan.x = e.clientX - startPan.x;
+      pan.y = e.clientY - startPan.y;
+      applyTransform();
+    });
+    window.addEventListener('pointerup', () => { isPanning = false; });
+    svg.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      pan.scale = Math.min(2.2, Math.max(0.25, pan.scale * (e.deltaY < 0 ? 1.12 : 0.9)));
+      applyTransform();
+    }, { passive: false });
+
+    function selectNode(id) {
+      selectedId = id;
+      const dev = byId(id);
+      if (!dev) return;
+      const upsState = getUpsState(dev);
+
+      document.getElementById('inspCode').textContent = dev.code || 'TANPA LABEL';
+      document.getElementById('inspName').textContent = dev.name;
+      document.getElementById('inspMeta').textContent = `${dev.category} • ${dev.location} • PIC: ${dev.pic || '-'}`;
+
+      const box = document.getElementById('inspUpsBox');
+      box.className = 'p-3 rounded-xl border text-xs space-y-1 ' + (
+        upsState.level === 'OVERDUE' ? 'bg-rose-950/70 border-rose-500 text-rose-200' :
+        upsState.level === 'DUE' ? 'bg-amber-950/70 border-amber-500 text-amber-200' :
+        'bg-slate-900 border-slate-700 text-slate-300'
+      );
+      box.innerHTML = `<strong>Status UPS:</strong> ${upsState.label}<br/><strong>UPS Status Field:</strong> ${dev.ups_status || '-'}`;
+
+      const btn = document.getElementById('markCheckedBtn');
+      btn.classList.toggle('hidden', !(dev.category === 'Komputer' || dev.category === 'Panel'));
+      btn.onclick = () => markUpsChecked(dev);
+
+      document.getElementById('inspector').classList.remove('hidden');
+      renderTopology();
+    }
+
+    function closeInspector() {
+      selectedId = null;
+      document.getElementById('inspector').classList.add('hidden');
+      renderTopology();
+    }
+
+    async function markUpsChecked(dev) {
+      const nowIso = new Date().toISOString();
+      const payload = {
+        ...dev,
+        ups_status: 'UPS Normal',
+        ups_last_checked: nowIso,
+        new_logs: [{ action_type: 'UPS', summary: 'Pengecekan UPS terverifikasi normal dari Peta Topologi' }]
+      };
+      const res = await fetch(API_ENDPOINT, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        await loadDevices();
+        selectNode(dev.id);
+      }
+    }
+
+    async function loadDevices() {
+      const res = await fetch(API_ENDPOINT);
+      const json = await res.json();
+      devices = json.devices || [];
+      renderTopology();
+    }
+
+    loadDevices();
+  </script>
+</body>
+</html>
