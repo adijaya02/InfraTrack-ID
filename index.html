@@ -44,14 +44,12 @@
       </div>
 
       <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-        <!-- Indikator Status Backend -->
         <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 border border-slate-200">
           <span id="backendDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
           <span id="backendText">Menghubungkan...</span>
         </div>
 
         <div class="flex items-center gap-2">
-          <!-- Tombol Install Aplikasi -->
           <button
             type="button"
             id="installAppBtn"
@@ -67,7 +65,6 @@
             <i data-lucide="refresh-cw" class="w-4 h-4 lg:w-5 lg:h-5"></i>
           </button>
 
-          <!-- Dropdown Kelola Data -->
           <div class="relative">
             <button onclick="toggleDataMenu()" class="min-h-[42px] inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition active:scale-95">
               <i data-lucide="database" class="w-4 h-4 lg:w-5 lg:h-5 text-slate-500"></i>
@@ -167,7 +164,7 @@
           <i data-lucide="zap-off" class="w-4 h-4 sm:w-5 sm:h-5 text-red-600 shrink-0 hidden sm:block"></i>
         </div>
         <p id="statUpsBroken" class="text-xl sm:text-3xl font-extrabold text-red-600 mt-0.5 sm:mt-1.5">0</p>
-        <p class="text-[11px] text-slate-500 mt-1 truncate hidden sm:block">Komputer & Panel</p>
+        <p class="text-[11px] text-slate-500 mt-1 truncate hidden sm:block">Termasuk saat Service</p>
       </button>
 
       <button onclick="applyStatShortcut('SERVICE')" id="card-SERVICE" class="stat-card text-left bg-white p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 hover:border-cyan-500 transition shadow-2xs sm:shadow-sm active:scale-[0.98]">
@@ -352,6 +349,13 @@
             class="w-full px-3.5 py-2.5 text-sm sm:text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500"
           ></textarea>
         </div>
+
+        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-cyan-50/70 border border-cyan-200 cursor-pointer">
+          <input type="checkbox" id="syncHostServiceCheckbox" checked class="w-4 h-4 mt-0.5 rounded text-cyan-600 focus:ring-cyan-500" />
+          <span class="text-xs sm:text-sm text-cyan-950 font-semibold leading-snug">
+            Ikut ubah status Komputer / Panel yang memakai UPS ini menjadi <strong>Sedang Diservice</strong>
+          </span>
+        </label>
 
         <div class="pt-2 flex items-center justify-end gap-2">
           <button type="button" onclick="closeServiceReasonModal()" class="min-h-[44px] px-4 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50">
@@ -1013,9 +1017,7 @@
         const swBlob = new Blob([swCode], { type: 'application/javascript' });
         const swUrl = URL.createObjectURL(swBlob);
         await navigator.serviceWorker.register(swUrl, { scope: '/' });
-      } catch (e) {
-        // Mengabaikan bila browser membatasi blob service worker
-      }
+      } catch (e) {}
     }
 
     function updateInstallButtonState() {
@@ -1266,6 +1268,125 @@
       `;
     }
 
+    // =========================================================
+    // DETEKSI PERANGKAT TERKAIT YANG SEDANG DISERVICE
+    // =========================================================
+    function getRelatedServiceUnits(device, visited = new Set()) {
+      if (!device || !device.id) return [];
+      const devId = String(device.id);
+      if (visited.has(devId)) return [];
+      visited.add(devId);
+
+      const results = new Map();
+
+      function addCandidate(item, relation) {
+        if (!item || !item.id) return;
+        const itemId = String(item.id);
+        if (itemId === devId) return;
+        if (item.status === 'Service' && !results.has(itemId)) {
+          results.set(itemId, { device: item, relation });
+        }
+      }
+
+      if (device.ups_id) {
+        const upsUnit = getDeviceById(device.ups_id);
+        addCandidate(upsUnit, 'UPS Terhubung');
+      }
+
+      if (device.category === 'Komputer') {
+        normalizeIdArray(device.connected_monitors).forEach((id) => {
+          addCandidate(getDeviceById(id), 'Monitor');
+        });
+        normalizeIdArray(device.connected_printers).forEach((id) => {
+          addCandidate(getDeviceById(id), 'Printer');
+        });
+      }
+
+      if (device.category === 'Panel') {
+        const innerIds = normalizeIdArray(device.panel_devices);
+        innerIds.forEach((id) => {
+          const inner = getDeviceById(id);
+          if (!inner) return;
+          addCandidate(inner, `Isi Panel (${inner.category})`);
+          if (inner.ups_id) {
+            addCandidate(getDeviceById(inner.ups_id), `UPS ${inner.category}`);
+          }
+          if (inner.category === 'Komputer') {
+            getRelatedServiceUnits(inner, visited).forEach(({ device: nestedDev, relation }) => {
+              addCandidate(nestedDev, `${relation} di ${formatDisplayCode(inner.code)}`);
+            });
+          }
+        });
+      }
+
+      return Array.from(results.values());
+    }
+
+    function buildRelatedServiceHtml(device, compact = false) {
+      if (!PRIMARY_CATEGORIES.includes(device.category)) return '';
+      const relatedService = getRelatedServiceUnits(device);
+      if (relatedService.length === 0) return '';
+
+      if (compact) {
+        const chips = relatedService
+          .map(({ device: rel, relation }) => {
+            const code = formatDisplayCode(rel.code);
+            const reason = getLatestServiceReason(rel);
+            const titleText = `${relation}: ${rel.name}${reason ? ' • ' + reason : ''}`;
+            return `<span title="${escapeHtml(titleText)}" class="inline-flex items-center gap-1 font-mono text-[11px] font-black bg-cyan-200/80 text-cyan-950 border border-cyan-400 px-1.5 py-0.5 rounded-md">${escapeHtml(code)}</span>`;
+          })
+          .join('');
+
+        return `
+          <div class="inline-flex flex-wrap items-center gap-1.5 text-xs font-extrabold text-cyan-950 bg-cyan-100/80 border border-cyan-400 px-2.5 py-1 rounded-xl mt-1.5">
+            <i data-lucide="wrench" class="w-3.5 h-3.5 text-cyan-800 shrink-0"></i>
+            <span>Perangkat Sedang Diservice:</span>
+            ${chips}
+          </div>
+        `;
+      }
+
+      const itemsHtml = relatedService
+        .map(({ device: rel, relation }) => {
+          const reason = getLatestServiceReason(rel);
+          return `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-cyan-200">
+              <div class="text-xs sm:text-sm">
+                <span class="font-mono font-black text-cyan-950 bg-cyan-100 border border-cyan-300 px-2 py-0.5 rounded-md">${escapeHtml(formatDisplayCode(rel.code))}</span>
+                <strong class="text-slate-900 ml-1">${escapeHtml(rel.name)}</strong>
+                <span class="text-cyan-800 font-semibold">(${escapeHtml(relation)})</span>
+                ${reason ? `<div class="text-xs text-cyan-900 mt-0.5">Alasan: ${escapeHtml(reason)}</div>` : ''}
+              </div>
+              <button type="button" onclick="openDetailModal('${rel.id}')" class="px-3 py-1.5 text-xs font-bold text-cyan-900 bg-cyan-50 hover:bg-cyan-100 border border-cyan-300 rounded-lg shrink-0">
+                Lihat Unit
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+
+      return `
+        <div class="p-3.5 rounded-2xl bg-cyan-50 border border-cyan-300 space-y-2">
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-cyan-950">
+            <i data-lucide="wrench" class="w-4 h-4 text-cyan-700 shrink-0"></i>
+            <span>Ada Perangkat Terhubung yang Sedang Diservice (${relatedService.length})</span>
+          </div>
+          <div class="space-y-2">${itemsHtml}</div>
+        </div>
+      `;
+    }
+
+    function getHostsUsingUps(upsId) {
+      const targetId = String(upsId || '').trim();
+      if (!targetId) return [];
+      return devices.filter(
+        (d) =>
+          PRIMARY_CATEGORIES.includes(d.category) &&
+          d.status !== 'Disposal' &&
+          String(d.ups_id || '').trim() === targetId
+      );
+    }
+
     function getLoanTypeLabel(loanType) {
       if (loanType === 'SPARE') return 'Unit Spare';
       if (loanType === 'PINJAMAN') return 'Pinjaman';
@@ -1407,7 +1528,7 @@
       document.getElementById('toastText').textContent = msg;
       toast.classList.remove('hidden');
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 3400);
     }
 
     function copyCodeText(event, code) {
@@ -1653,8 +1774,10 @@
       renderViews();
     }
 
+    // Tetap menghitung UPS Rusak walau perangkat utama atau UPS sedang berstatus Service
     function hasBrokenUpsOnPrimaryDevice(device) {
       if (!PRIMARY_CATEGORIES.includes(device.category)) return false;
+      if (device.status === 'Disposal') return false;
       if (device.ups_status === 'UPS Rusak') return true;
       if (device.ups_id) {
         const linkedUps = getDeviceById(device.ups_id);
@@ -1994,6 +2117,11 @@
           ? 'bg-amber-300 text-slate-950 border-amber-500 ring-2 ring-amber-400/60'
           : 'text-indigo-950 bg-indigo-100 border-indigo-300';
 
+      const upsServiceTag =
+        upsObj && upsObj.status === 'Service'
+          ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-cyan-100 text-cyan-950 border border-cyan-300">Service</span>`
+          : '';
+
       return `
         <div class="flex items-center gap-1.5 flex-wrap">
           <span class="inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-lg text-xs border ${badgeClass}">
@@ -2004,6 +2132,7 @@
               ? `<span class="inline-flex items-center gap-1 text-xs text-slate-700">
                   <span class="font-mono font-black tracking-wide px-2 py-0.5 rounded-md border ${upsCodeHighlight}">${escapeHtml(upsCodeText)}</span>
                   <span class="truncate max-w-[120px]">${escapeHtml(upsObj.name)}</span>
+                  ${upsServiceTag}
                 </span>`
               : ''
           }
@@ -2142,6 +2271,7 @@
               <div>
                 <h3 class="text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(d.name)}</h3>
                 ${buildServiceReasonHtml(d, true)}
+                ${buildRelatedServiceHtml(d, true)}
                 ${buildLoanOriginNoteHtml(d, true)}
                 ${d.notes ? `<p class="text-xs text-slate-600 mt-1 line-clamp-2">${escapeHtml(d.notes)}</p>` : ''}
               </div>
@@ -2224,6 +2354,7 @@
                     ${getLoanBadgeHtml(d)}
                   </div>
                   ${buildServiceReasonHtml(d, true)}
+                  ${buildRelatedServiceHtml(d, true)}
                   ${buildLoanOriginNoteHtml(d, true)}
                   ${d.notes ? `<div class="text-sm text-slate-500 mt-1 leading-relaxed">${escapeHtml(d.notes)}</div>` : ''}
                 </td>
@@ -2272,6 +2403,7 @@
                   ${getLoanBadgeHtml(d)}
                 </div>
                 ${buildServiceReasonHtml(d, true)}
+                ${buildRelatedServiceHtml(d, true)}
                 ${buildLoanOriginNoteHtml(d, true)}
                 ${d.notes ? `<div class="text-sm text-slate-500 mt-1 leading-relaxed">${escapeHtml(d.notes)}</div>` : ''}
               </td>
@@ -2385,6 +2517,13 @@
         `${formatDisplayCode(device.code)} • ${device.name} (${device.category})`;
       document.getElementById('serviceReasonInput').value = '';
 
+      const syncCheckbox = document.getElementById('syncHostServiceCheckbox');
+      if (syncCheckbox && syncCheckbox.parentElement) {
+        const isUps = device.category === 'UPS';
+        syncCheckbox.checked = isUps;
+        syncCheckbox.parentElement.classList.toggle('hidden', !isUps);
+      }
+
       const reasons = getQuickServiceReasons(device.category);
       document.getElementById('serviceQuickReasons').innerHTML = reasons
         .map(
@@ -2413,6 +2552,7 @@
       e.preventDefault();
       const deviceId = String(document.getElementById('serviceTargetDeviceId').value || '').trim();
       const reason = String(document.getElementById('serviceReasonInput').value || '').trim();
+      const syncHosts = Boolean(document.getElementById('syncHostServiceCheckbox')?.checked);
       const device = getDeviceById(deviceId);
       if (!device || !reason) return;
 
@@ -2454,12 +2594,40 @@
           throw new Error(json.error || 'Gagal menyimpan status service.');
         }
 
+        let syncedHostCount = 0;
+        if (device.category === 'UPS' && syncHosts) {
+          const hosts = getHostsUsingUps(device.id);
+          for (const host of hosts) {
+            if (host.status === 'Disposal') continue;
+            const hostNoteEntry = `[Service ${dateTag}: UPS ${formatDisplayCode(device.code)} diservice — ${reason}]`;
+            const hostPayload = {
+              ...host,
+              status: 'Service',
+              notes: host.notes ? `${host.notes} | ${hostNoteEntry}` : hostNoteEntry,
+              new_logs: [
+                {
+                  action_type: 'Service',
+                  summary: `Status diubah menjadi "Sedang Diservice" karena UPS ${formatDisplayCode(device.code)} diservice (Alasan: ${reason})`
+                }
+              ]
+            };
+            const hostRes = await fetch(API_ENDPOINT, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(hostPayload)
+            });
+            const hostJson = await parseApiResponse(hostRes);
+            if (hostRes.ok && hostJson.ok) syncedHostCount += 1;
+          }
+        }
+
         closeServiceReasonModal();
         await fetchDevices();
         if (!document.getElementById('detailModal').classList.contains('hidden')) {
           openDetailModal(deviceId);
         }
-        showToast(`${formatDisplayCode(device.code)} ditandai Service (${reason}).`);
+        const extraMsg = syncedHostCount > 0 ? ` (${syncedHostCount} Komputer/Panel ikut Service)` : '';
+        showToast(`${formatDisplayCode(device.code)} ditandai Service (${reason})${extraMsg}.`);
       } catch (err) {
         alert(`Error: ${err.message}`);
       } finally {
@@ -2546,7 +2714,18 @@
             <p class="text-xs sm:text-sm text-slate-600">Lokasi: <strong>${escapeHtml(item.location)}</strong> • PIC: <strong>${escapeHtml(item.pic || '-')}</strong></p>
             ${item.notes ? `<p class="text-xs text-slate-500 italic">${escapeHtml(item.notes)}</p>` : ''}
           </div>
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex items-center gap-2 shrink-0 flex-wrap">
+            ${
+              item.status !== 'Service' && item.status !== 'Disposal'
+                ? `<button
+                    type="button"
+                    onclick="openServiceReasonModal('${item.id}');"
+                    class="flex-1 sm:flex-initial min-h-[40px] px-3 py-2 text-xs font-bold text-cyan-900 bg-cyan-50 hover:bg-cyan-100 border border-cyan-300 rounded-xl transition"
+                  >
+                    Diservice
+                  </button>`
+                : ''
+            }
             <button
               type="button"
               onclick="openDetailModal('${item.id}');"
@@ -2691,6 +2870,11 @@
       const serviceReasonBanner = buildServiceReasonHtml(device, false);
       if (serviceReasonBanner) {
         sectionsHtml += `<div>${serviceReasonBanner}</div>`;
+      }
+
+      const relatedServiceBanner = buildRelatedServiceHtml(device, false);
+      if (relatedServiceBanner) {
+        sectionsHtml += `<div>${relatedServiceBanner}</div>`;
       }
 
       if (isPrimary) {
@@ -3638,7 +3822,7 @@
               )
             : [],
         panel_manual_items: category === 'Panel' ? [...tempManualItems] : [],
-        ups_status: category === 'Komputer' || category === 'Panel' ? document.getElementById('fieldUpsStatus').value : '',
+        ups_status: category === 'Komputer' || cat === 'Panel' ? document.getElementById('fieldUpsStatus').value : '',
         ups_id: category === 'Komputer' || category === 'Panel' ? document.getElementById('fieldUpsId').value || null : null
       };
 
