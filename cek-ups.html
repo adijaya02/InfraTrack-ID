@@ -113,6 +113,7 @@
 
     let devices = [];
     let stateFilter = 'ALL';
+    const busyIds = new Set();
 
     const byId = (id) => devices.find((d) => String(d.id) === String(id));
     const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -122,7 +123,7 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(window.__t);
-      window.__t = setTimeout(() => el.classList.add('hidden'), 3000);
+      window.__t = setTimeout(() => el.classList.add('hidden'), 3200);
     }
 
     function setStateFilter(next) {
@@ -153,23 +154,57 @@
       const lastDate = getLastCheckDate(dev, upsDev);
       const days = lastDate ? Math.max(0, Math.floor((Date.now() - lastDate.getTime()) / DAY_MS)) : null;
 
-      if (upsDev?.status === 'Rusak' || dev.ups_status === 'UPS Rusak' || days === null || days >= overdueDays) {
-        return { level: 'OVERDUE', label: days === null ? 'Belum Pernah Dicek' : `Kelamaan (${days} hr)`, days, lastDate, upsDev };
+      // Prioritas durasi pengecekan agar unit yang baru dicek hari ini (days === 0) tidak terkunci di Kelamaan
+      if (days === null || days >= overdueDays) {
+        return {
+          level: 'OVERDUE',
+          label: days === null ? 'Belum Pernah Dicek' : `Kelamaan (${days} hr)`,
+          days,
+          lastDate,
+          upsDev,
+          upsWarning: upsDev?.status === 'Rusak' || dev.ups_status === 'UPS Rusak' ? 'UPS Rusak' : ''
+        };
       }
-      if (upsDev?.status === 'Service' || days >= warnDays) {
-        return { level: 'DUE', label: upsDev?.status === 'Service' ? `UPS Service (${days} hr)` : `Perlu Dicek (${days} hr)`, days, lastDate, upsDev };
+      if (days >= warnDays) {
+        return {
+          level: 'DUE',
+          label: `Perlu Dicek (${days} hr)`,
+          days,
+          lastDate,
+          upsDev,
+          upsWarning: upsDev?.status === 'Service' ? 'UPS Service' : ''
+        };
       }
-      return { level: 'OK', label: `OK (${days} hr)`, days, lastDate, upsDev };
+
+      const upsWarning =
+        upsDev?.status === 'Rusak' || dev.ups_status === 'UPS Rusak'
+          ? 'UPS Rusak'
+          : upsDev?.status === 'Service'
+            ? 'UPS Service'
+            : '';
+
+      return {
+        level: 'OK',
+        label: `OK (${days} hr)`,
+        days,
+        lastDate,
+        upsDev,
+        upsWarning
+      };
     }
 
     function badgeHtml(state) {
+      const warnTag = state.upsWarning
+        ? ` <span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">${esc(state.upsWarning)}</span>`
+        : '';
+
       if (state.level === 'OVERDUE') {
-        return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-900 border border-rose-300">${esc(state.label)}</span>`;
+        return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-900 border border-rose-300">${esc(state.label)}</span>${warnTag}`;
       }
       if (state.level === 'DUE') {
-        return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-extrabold bg-orange-100 text-orange-900 border border-orange-300">${esc(state.label)}</span>`;
+        return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-extrabold bg-orange-100 text-orange-900 border border-orange-300">${esc(state.label)}</span>${warnTag}`;
       }
-      return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">${esc(state.label)}</span>`;
+      return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">${esc(state.label)}</span>${warnTag}`;
     }
 
     function formatDateId(d) {
@@ -221,6 +256,7 @@
       }
 
       mobileEl.innerHTML = rows.map(({ dev, state }) => {
+        const isBusy = busyIds.has(String(dev.id));
         const borderClass = state.level === 'OVERDUE' ? 'border-rose-300 bg-rose-50/30' : state.level === 'DUE' ? 'border-orange-300 bg-orange-50/30' : 'border-slate-200 bg-white';
         return `
           <article class="rounded-2xl border ${borderClass} p-4 space-y-2.5">
@@ -230,77 +266,114 @@
                 <h2 class="text-sm font-extrabold text-slate-900 mt-1">${esc(dev.name)}</h2>
                 <p class="text-xs text-slate-600">${esc(dev.category)} • ${esc(dev.location || '-')} • PIC: ${esc(dev.pic || '-')}</p>
               </div>
-              ${badgeHtml(state)}
+              <div class="text-right">${badgeHtml(state)}</div>
             </div>
             <div class="text-xs text-slate-600 flex flex-wrap justify-between gap-1">
               <span>UPS: <strong>${state.upsDev ? esc(`${state.upsDev.code || ''} ${state.upsDev.name}`) : (dev.ups_status || '-')}</strong></span>
               <span>Cek: <strong>${esc(formatDateId(state.lastDate))}</strong></span>
             </div>
-            <button onclick="markChecked('${esc(dev.id)}')" class="w-full min-h-[42px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
-              Tandai Sudah Dicek Hari Ini
+            <button ${isBusy ? 'disabled' : ''} onclick="markChecked('${esc(dev.id)}')" class="w-full min-h-[42px] rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold">
+              ${isBusy ? 'Menyimpan...' : 'Tandai Sudah Dicek Hari Ini'}
             </button>
           </article>
         `;
       }).join('');
 
-      tableEl.innerHTML = rows.map(({ dev, state }) => `
-        <tr class="hover:bg-slate-50/80">
-          <td class="py-3.5 px-5">
-            <div class="flex items-center gap-2">
-              <span class="font-mono text-xs font-black px-2 py-0.5 rounded bg-indigo-100 text-indigo-950 border border-indigo-200">${esc(dev.code || 'TANPA LABEL')}</span>
-              <span class="text-xs font-semibold text-slate-500">${esc(dev.category)}</span>
-            </div>
-            <div class="font-bold text-slate-900 mt-1">${esc(dev.name)}</div>
-          </td>
-          <td class="py-3.5 px-4">
-            <div class="font-semibold text-slate-800">${esc(dev.location || '-')}</div>
-            <div class="text-xs text-slate-500">PIC: ${esc(dev.pic || '-')}</div>
-          </td>
-          <td class="py-3.5 px-4 text-xs text-slate-700">
-            ${state.upsDev ? `<strong>${esc(state.upsDev.code || '')}</strong> ${esc(state.upsDev.name)}` : esc(dev.ups_status || '-')}
-          </td>
-          <td class="py-3.5 px-4 text-xs font-semibold text-slate-700">${esc(formatDateId(state.lastDate))}</td>
-          <td class="py-3.5 px-4">${badgeHtml(state)}</td>
-          <td class="py-3.5 px-5 text-right">
-            <button onclick="markChecked('${esc(dev.id)}')" class="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
-              Cek Hari Ini
-            </button>
-          </td>
-        </tr>
-      `).join('');
+      tableEl.innerHTML = rows.map(({ dev, state }) => {
+        const isBusy = busyIds.has(String(dev.id));
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-3.5 px-5">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs font-black px-2 py-0.5 rounded bg-indigo-100 text-indigo-950 border border-indigo-200">${esc(dev.code || 'TANPA LABEL')}</span>
+                <span class="text-xs font-semibold text-slate-500">${esc(dev.category)}</span>
+              </div>
+              <div class="font-bold text-slate-900 mt-1">${esc(dev.name)}</div>
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="font-semibold text-slate-800">${esc(dev.location || '-')}</div>
+              <div class="text-xs text-slate-500">PIC: ${esc(dev.pic || '-')}</div>
+            </td>
+            <td class="py-3.5 px-4 text-xs text-slate-700">
+              ${state.upsDev ? `<strong>${esc(state.upsDev.code || '')}</strong> ${esc(state.upsDev.name)}` : esc(dev.ups_status || '-')}
+            </td>
+            <td class="py-3.5 px-4 text-xs font-semibold text-slate-700">${esc(formatDateId(state.lastDate))}</td>
+            <td class="py-3.5 px-4">${badgeHtml(state)}</td>
+            <td class="py-3.5 px-5 text-right">
+              <button ${isBusy ? 'disabled' : ''} onclick="markChecked('${esc(dev.id)}')" class="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold">
+                ${isBusy ? 'Menyimpan...' : 'Cek Hari Ini'}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
 
       lucide.createIcons();
     }
 
-    async function markChecked(deviceId) {
-      const dev = byId(deviceId);
-      if (!dev) return;
-      const nowIso = new Date().toISOString();
-      const payload = {
-        ...dev,
-        ups_status: 'UPS Normal',
-        ups_last_checked: nowIso,
-        new_logs: [{ action_type: 'UPS', summary: 'Pengecekan durasi UPS diverifikasi normal hari ini' }]
-      };
+    async function putDevice(payload) {
       const res = await fetch(API_ENDPOINT, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      if (!res.ok) {
-        showToast('Gagal menyimpan pengecekan UPS.');
-        return;
+      const text = await res.text();
+      let json = null;
+      try { json = JSON.parse(text); } catch {}
+      if (!res.ok || (json && json.ok === false)) {
+        throw new Error(json?.error || text || `HTTP ${res.status}`);
       }
-      await loadDevices();
-      showToast(`${dev.code || dev.name} ditandai sudah dicek hari ini.`);
+    }
+
+    async function markChecked(deviceId) {
+      const key = String(deviceId);
+      const dev = byId(key);
+      if (!dev || busyIds.has(key)) return;
+
+      busyIds.add(key);
+      render();
+
+      const nowIso = new Date().toISOString();
+      const upsDev = dev.ups_id ? byId(dev.ups_id) : null;
+
+      try {
+        await putDevice({
+          ...dev,
+          ups_status: 'UPS Normal',
+          ups_last_checked: nowIso,
+          new_logs: [{ action_type: 'UPS', summary: 'Pengecekan durasi UPS diverifikasi normal hari ini' }]
+        });
+
+        if (upsDev) {
+          const nextUpsStatus = upsDev.status === 'Rusak' ? 'Normal' : upsDev.status;
+          await putDevice({
+            ...upsDev,
+            status: nextUpsStatus,
+            ups_last_checked: nowIso,
+            new_logs: [{ action_type: 'UPS', summary: `Diverifikasi normal untuk ${dev.code || dev.name}` }]
+          });
+        }
+
+        await loadDevices();
+        showToast(`${dev.code || dev.name} ditandai sudah dicek hari ini.`);
+      } catch (err) {
+        showToast(`Gagal menyimpan: ${err.message}`);
+      } finally {
+        busyIds.delete(key);
+        render();
+      }
     }
 
     async function loadDevices() {
-      const res = await fetch(API_ENDPOINT);
-      const json = await res.json();
-      devices = json.devices || [];
-      populateLocations();
-      render();
+      try {
+        const res = await fetch(API_ENDPOINT);
+        const json = await res.json();
+        devices = (json.devices || []).map((d) => ({ ...d, id: String(d.id) }));
+        populateLocations();
+        render();
+      } catch (err) {
+        showToast(`Gagal memuat data: ${err.message}`);
+      }
     }
 
     lucide.createIcons();
