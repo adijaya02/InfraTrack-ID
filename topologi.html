@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>InfraTrack ID — Topologi Rapi & Durasi Cek UPS</title>
+  <title>InfraTrack ID — Durasi Pengecekan UPS</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
@@ -11,410 +11,288 @@
     body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 h-screen flex flex-col overflow-hidden">
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col pb-10">
   <!-- Header -->
-  <header class="bg-white border-b border-slate-200 px-3.5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5 z-20 shrink-0">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <a href="index.html" class="min-h-[40px] px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shrink-0">
-        <i data-lucide="arrow-left" class="w-4 h-4"></i>
-        <span>Inventaris</span>
-      </a>
-      <div class="min-w-0">
-        <h1 class="text-sm sm:text-lg font-extrabold text-slate-900 truncate">Topologi Kelistrikan & Relasi</h1>
-        <p id="summaryText" class="text-[11px] sm:text-xs text-slate-500 truncate">Memuat data...</p>
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="index.html" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold inline-flex items-center gap-1.5 shrink-0">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Inventaris</span>
+        </a>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-xl font-extrabold text-slate-900 truncate">Durasi Pengecekan UPS</h1>
+          <p id="subtitleText" class="text-xs text-slate-500 truncate">Memuat data pengecekan...</p>
+        </div>
       </div>
-    </div>
 
-    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs font-bold">
-      <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
-        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> OK
-      </span>
-      <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-orange-50 text-orange-800 border border-orange-300">
-        <span class="w-2 h-2 rounded-full bg-orange-500"></span> Perlu Cek
-      </span>
-      <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-800 border border-rose-300">
-        <span class="w-2 h-2 rounded-full bg-rose-600"></span> Kelamaan
-      </span>
-
-      <select id="alertFilter" onchange="renderTopology()" class="min-h-[38px] bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-slate-800">
-        <option value="ALL">Semua Unit</option>
-        <option value="DUE">Orange + Merah</option>
-        <option value="OVERDUE">Hanya Merah</option>
-      </select>
-
-      <select id="locationFilter" onchange="renderTopology()" class="min-h-[38px] bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-slate-800 max-w-[150px]">
-        <option value="">Semua Lokasi</option>
-      </select>
-
-      <button onclick="fitToScreen()" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white">Pas Layar</button>
+      <div class="flex items-center gap-2">
+        <button onclick="loadDevices()" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-700 inline-flex items-center gap-1.5">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span>Refresh</span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <!-- Canvas Area -->
-  <main class="relative flex-1 bg-slate-100 overflow-hidden">
-    <!-- Column Headers -->
-    <div class="hidden sm:grid grid-cols-3 gap-4 px-6 py-2 bg-white/80 backdrop-blur border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 z-10 relative">
-      <div>1. Panel / Titik Utama</div>
-      <div>2. UPS & Backup Daya</div>
-      <div>3. Komputer & Perangkat Terhubung</div>
-    </div>
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5 flex-1">
+    <!-- Ringkasan Status -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <button onclick="setStateFilter('ALL')" id="card-ALL" class="filter-card text-left bg-white p-4 rounded-2xl border border-slate-200 ring-2 ring-indigo-500">
+        <p class="text-xs font-bold text-slate-500">Total Unit</p>
+        <p id="statTotal" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</p>
+      </button>
+      <button onclick="setStateFilter('OK')" id="card-OK" class="filter-card text-left bg-white p-4 rounded-2xl border border-slate-200">
+        <p class="text-xs font-bold text-emerald-700">Aman / OK</p>
+        <p id="statOk" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+      </button>
+      <button onclick="setStateFilter('DUE')" id="card-DUE" class="filter-card text-left bg-orange-50/70 p-4 rounded-2xl border border-orange-200">
+        <p class="text-xs font-bold text-orange-800">Perlu Dicek</p>
+        <p id="statDue" class="text-2xl sm:text-3xl font-extrabold text-orange-600 mt-1">0</p>
+      </button>
+      <button onclick="setStateFilter('OVERDUE')" id="card-OVERDUE" class="filter-card text-left bg-rose-50/70 p-4 rounded-2xl border border-rose-200">
+        <p class="text-xs font-bold text-rose-800">Kelamaan</p>
+        <p id="statOverdue" class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1">0</p>
+      </button>
+    </section>
 
-    <svg id="topoSvg" class="w-full h-full cursor-grab active:cursor-grabbing touch-none">
-      <defs>
-        <pattern id="gridPattern" width="24" height="24" patternUnits="userSpaceOnUse">
-          <circle cx="1" cy="1" r="1" fill="#cbd5e1" opacity="0.65" />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#gridPattern)" />
-      <g id="viewport">
-        <g id="edgesLayer"></g>
-        <g id="nodesLayer"></g>
-      </g>
-    </svg>
-
-    <!-- Zoom Controls -->
-    <div class="fixed sm:absolute left-3 bottom-3 flex items-center gap-1.5 bg-white/95 border border-slate-200 rounded-2xl p-1.5 shadow-md z-20">
-      <button onclick="zoomBy(0.85)" class="w-9 h-9 rounded-xl hover:bg-slate-100 flex items-center justify-center font-bold text-slate-700" title="Perkecil">-</button>
-      <span id="zoomLabel" class="text-xs font-bold text-slate-600 w-12 text-center">100%</span>
-      <button onclick="zoomBy(1.15)" class="w-9 h-9 rounded-xl hover:bg-slate-100 flex items-center justify-center font-bold text-slate-700" title="Perbesar">+</button>
-    </div>
-
-    <!-- Inspector Drawer -->
-    <aside id="inspector" class="hidden fixed sm:absolute right-3 bottom-3 sm:top-12 sm:bottom-auto w-[calc(100vw-1.5rem)] sm:w-88 bg-white border border-slate-200 rounded-2xl p-4 shadow-2xl space-y-3 z-30">
-      <div class="flex items-start justify-between gap-2">
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <span id="inspCode" class="font-mono text-xs font-black px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white"></span>
-            <span id="inspCat" class="text-xs font-bold text-slate-500"></span>
-          </div>
-          <h2 id="inspName" class="text-base font-extrabold text-slate-900 mt-1.5 truncate"></h2>
-          <p id="inspMeta" class="text-xs text-slate-500"></p>
+    <!-- Filter & Pengaturan Ambang -->
+    <section class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="searchInput" oninput="render()" type="text" placeholder="Cari kode aset, nama, lokasi, PIC..." class="w-full min-h-[44px] pl-10 pr-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500" />
         </div>
-        <button onclick="closeInspector()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
+        <select id="locationSelect" onchange="render()" class="min-h-[44px] px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+          <option value="">Semua Lokasi</option>
+        </select>
       </div>
 
-      <div id="inspUpsBox" class="p-3 rounded-xl border text-xs space-y-1"></div>
-
-      <div id="inspRelBox" class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1 max-h-36 overflow-y-auto"></div>
-
-      <div class="flex gap-2 pt-1">
-        <button id="markCheckedBtn" class="flex-1 min-h-[42px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
-          Tandai UPS Dicek Hari Ini
-        </button>
-        <a href="index.html" class="min-h-[42px] px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center">
-          Ke Inventaris
-        </a>
+      <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-600">
+        <label class="inline-flex items-center gap-1.5 bg-orange-50 border border-orange-200 text-orange-900 px-3 py-2 rounded-xl">
+          <span>Orange ≥</span>
+          <input id="warnDaysInput" type="number" min="1" max="365" value="21" onchange="render()" class="w-12 bg-white border border-orange-300 rounded px-1.5 py-0.5 text-center" />
+          <span>hr</span>
+        </label>
+        <label class="inline-flex items-center gap-1.5 bg-rose-50 border border-rose-200 text-rose-900 px-3 py-2 rounded-xl">
+          <span>Merah ≥</span>
+          <input id="overdueDaysInput" type="number" min="1" max="365" value="30" onchange="render()" class="w-12 bg-white border border-rose-300 rounded px-1.5 py-0.5 text-center" />
+          <span>hr</span>
+        </label>
       </div>
-    </aside>
+    </section>
+
+    <!-- Mobile Cards -->
+    <section id="mobileList" class="lg:hidden space-y-3"></section>
+
+    <!-- Desktop Table -->
+    <section class="hidden lg:block bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-extrabold uppercase tracking-wider text-slate-600">
+              <th class="py-3.5 px-5">Kode & Unit</th>
+              <th class="py-3.5 px-4">Lokasi & PIC</th>
+              <th class="py-3.5 px-4">UPS Terhubung</th>
+              <th class="py-3.5 px-4">Terakhir Dicek</th>
+              <th class="py-3.5 px-4">Durasi</th>
+              <th class="py-3.5 px-5 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-200 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
   </main>
+
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-sm font-semibold px-4 py-3 rounded-2xl shadow-xl"></div>
 
   <script>
     const API_ENDPOINT = '/api/devices';
-    const WARN_DAYS = 21;     // Orange: >= 21 hari
-    const OVERDUE_DAYS = 30;  // Merah: >= 30 hari
     const DAY_MS = 86400000;
 
     let devices = [];
-    let selectedId = null;
-    let pan = { x: 40, y: 56, scale: 1 };
-    let isPanning = false;
-    let startPan = { x: 0, y: 0 };
+    let stateFilter = 'ALL';
 
     const byId = (id) => devices.find((d) => String(d.id) === String(id));
-    const arr = (v) => (Array.isArray(v) ? v.map(String) : []);
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-    function escapeXml(s) {
-      return String(s || '').replace(/[<>&'"]/g, (c) => ({
-        '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;'
-      }[c]));
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => el.classList.add('hidden'), 3000);
     }
 
-    function getLastUpsCheckDate(dev, upsDev) {
+    function setStateFilter(next) {
+      stateFilter = next;
+      document.querySelectorAll('.filter-card').forEach((el) => el.classList.remove('ring-2', 'ring-indigo-500', 'ring-emerald-500', 'ring-orange-500', 'ring-rose-500'));
+      const active = document.getElementById(`card-${next}`);
+      if (active) active.classList.add('ring-2', 'ring-indigo-500');
+      render();
+    }
+
+    function getLastCheckDate(dev, upsDev) {
       const candidates = [dev?.ups_last_checked, upsDev?.ups_last_checked].filter(Boolean);
       const logs = [...(dev?.history_logs || []), ...(upsDev?.history_logs || [])];
-      for (const l of logs) {
-        if (/ups/i.test(String(l.action_type || '') + ' ' + String(l.summary || '')) && l.created_at) {
-          candidates.push(l.created_at);
+      for (const log of logs) {
+        if (/ups/i.test(String(log.action_type || '') + ' ' + String(log.summary || '')) && log.created_at) {
+          candidates.push(log.created_at);
         }
       }
       const times = candidates.map((d) => new Date(d).getTime()).filter((t) => !isNaN(t));
       return times.length ? new Date(Math.max(...times)) : null;
     }
 
-    function getUpsState(dev) {
-      const isPrimary = dev.category === 'Komputer' || dev.category === 'Panel';
-      if (!isPrimary) return { level: 'NONE', label: 'Pendukung', days: null };
+    function evaluateCheck(dev) {
+      const warnDays = Math.max(1, parseInt(document.getElementById('warnDaysInput').value || '21', 10));
+      const overdueDays = Math.max(warnDays + 1, parseInt(document.getElementById('overdueDaysInput').value || '30', 10));
 
       const upsDev = dev.ups_id ? byId(dev.ups_id) : null;
-      const lastDate = getLastUpsCheckDate(dev, upsDev);
+      const lastDate = getLastCheckDate(dev, upsDev);
       const days = lastDate ? Math.max(0, Math.floor((Date.now() - lastDate.getTime()) / DAY_MS)) : null;
 
-      if (upsDev?.status === 'Rusak' || dev.ups_status === 'UPS Rusak' || days === null || days >= OVERDUE_DAYS) {
-        return {
-          level: 'OVERDUE',
-          label: days === null ? 'Belum Pernah Dicek' : `Kelamaan (${days} hr)`,
-          days
-        };
+      if (upsDev?.status === 'Rusak' || dev.ups_status === 'UPS Rusak' || days === null || days >= overdueDays) {
+        return { level: 'OVERDUE', label: days === null ? 'Belum Pernah Dicek' : `Kelamaan (${days} hr)`, days, lastDate, upsDev };
       }
-      if (upsDev?.status === 'Service' || days >= WARN_DAYS) {
-        return {
-          level: 'DUE',
-          label: upsDev?.status === 'Service' ? `UPS Service (${days} hr)` : `Perlu Cek (${days} hr)`,
-          days
-        };
+      if (upsDev?.status === 'Service' || days >= warnDays) {
+        return { level: 'DUE', label: upsDev?.status === 'Service' ? `UPS Service (${days} hr)` : `Perlu Dicek (${days} hr)`, days, lastDate, upsDev };
       }
-      return { level: 'OK', label: `OK (${days} hr)`, days };
+      return { level: 'OK', label: `OK (${days} hr)`, days, lastDate, upsDev };
     }
 
-    function paletteForState(level) {
-      if (level === 'OVERDUE') {
-        return { card: '#fef2f2', border: '#dc2626', badgeBg: '#dc2626', badgeText: '#ffffff', text: '#7f1d1d' };
+    function badgeHtml(state) {
+      if (state.level === 'OVERDUE') {
+        return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-900 border border-rose-300">${esc(state.label)}</span>`;
       }
-      if (level === 'DUE') {
-        return { card: '#fff7ed', border: '#ea580c', badgeBg: '#ea580c', badgeText: '#ffffff', text: '#7c2d12' };
+      if (state.level === 'DUE') {
+        return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-extrabold bg-orange-100 text-orange-900 border border-orange-300">${esc(state.label)}</span>`;
       }
-      if (level === 'OK') {
-        return { card: '#ffffff', border: '#10b981', badgeBg: '#d1fae5', badgeText: '#065f46', text: '#0f172a' };
-      }
-      return { card: '#f8fafc', border: '#94a3b8', badgeBg: '#e2e8f0', badgeText: '#334155', text: '#1e293b' };
+      return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">${esc(state.label)}</span>`;
+    }
+
+    function formatDateId(d) {
+      if (!d) return 'Belum tercatat';
+      return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
     }
 
     function populateLocations() {
-      const select = document.getElementById('locationFilter');
-      const current = select.value;
+      const sel = document.getElementById('locationSelect');
+      const cur = sel.value;
       const locs = Array.from(new Set(devices.map((d) => d.location).filter(Boolean))).sort();
-      select.innerHTML = '<option value="">Semua Lokasi</option>' +
-        locs.map((l) => `<option value="${escapeXml(l)}" ${l === current ? 'selected' : ''}>${escapeXml(l)}</option>`).join('');
+      sel.innerHTML = '<option value="">Semua Lokasi</option>' + locs.map((l) => `<option value="${esc(l)}" ${l === cur ? 'selected' : ''}>${esc(l)}</option>`).join('');
     }
 
-    function buildCleanSwimlaneLayout() {
-      const locFilter = document.getElementById('locationFilter').value;
-      const active = devices.filter((d) => d.status !== 'Disposal' && (!locFilter || d.location === locFilter));
+    function render() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const loc = document.getElementById('locationSelect').value;
 
-      const colX = [0, 390, 780];
-      const cardW = 310;
-      const cardH = 74;
-      const gapY = 16;
+      const base = devices
+        .filter((d) => d.status !== 'Disposal' && (d.category === 'Komputer' || d.category === 'Panel'))
+        .map((dev) => ({ dev, state: evaluateCheck(dev) }));
 
-      const panels = active.filter((d) => d.category === 'Panel');
-      const upsList = active.filter((d) => d.category === 'UPS');
-      const endpoints = active.filter((d) => d.category !== 'Panel' && d.category !== 'UPS');
+      document.getElementById('statTotal').textContent = base.length;
+      document.getElementById('statOk').textContent = base.filter((x) => x.state.level === 'OK').length;
+      document.getElementById('statDue').textContent = base.filter((x) => x.state.level === 'DUE').length;
+      document.getElementById('statOverdue').textContent = base.filter((x) => x.state.level === 'OVERDUE').length;
 
-      const nodes = [];
-      const nodeMap = new Map();
-      const edges = [];
+      const rank = { OVERDUE: 0, DUE: 1, OK: 2 };
+      const rows = base
+        .filter(({ dev, state }) => {
+          if (stateFilter !== 'ALL' && state.level !== stateFilter) return false;
+          if (loc && dev.location !== loc) return false;
+          if (!q) return true;
+          const upsLabel = state.upsDev ? `${state.upsDev.code || ''} ${state.upsDev.name || ''}` : '';
+          return `${dev.code || ''} ${dev.name || ''} ${dev.location || ''} ${dev.pic || ''} ${upsLabel}`.toLowerCase().includes(q);
+        })
+        .sort((a, b) => rank[a.state.level] - rank[b.state.level] || (b.state.days ?? 9999) - (a.state.days ?? 9999));
 
-      function addNode(dev, col) {
-        const id = String(dev.id);
-        if (nodeMap.has(id)) return nodeMap.get(id);
-        const idx = nodes.filter((n) => n.col === col).length;
-        const n = {
-          id,
-          dev,
-          col,
-          x: colX[col],
-          y: idx * (cardH + gapY),
-          w: cardW,
-          h: cardH,
-          upsState: getUpsState(dev)
-        };
-        nodes.push(n);
-        nodeMap.set(id, n);
-        return n;
+      document.getElementById('subtitleText').textContent = `${rows.length} unit ditampilkan`;
+
+      const mobileEl = document.getElementById('mobileList');
+      const tableEl = document.getElementById('tableBody');
+
+      if (!rows.length) {
+        mobileEl.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-400">Tidak ada unit sesuai filter.</div>';
+        tableEl.innerHTML = '<tr><td colspan="6" class="py-12 text-center text-slate-400">Tidak ada unit sesuai filter.</td></tr>';
+        lucide.createIcons();
+        return;
       }
 
-      panels.forEach((p) => addNode(p, 0));
-      upsList.forEach((u) => addNode(u, 1));
-      endpoints.forEach((e) => addNode(e, 2));
-
-      // Relasi Panel -> Isi Panel
-      panels.forEach((p) => {
-        const src = nodeMap.get(String(p.id));
-        arr(p.panel_devices).forEach((childId) => {
-          const dst = nodeMap.get(String(childId));
-          if (src && dst) edges.push({ from: src, to: dst, kind: 'panel' });
-        });
-      });
-
-      // Relasi Host -> UPS
-      active.forEach((d) => {
-        if (!d.ups_id) return;
-        const src = nodeMap.get(String(d.id));
-        const dst = nodeMap.get(String(d.ups_id));
-        if (src && dst) edges.push({ from: src, to: dst, kind: 'ups', state: getUpsState(d).level });
-      });
-
-      // Relasi Komputer -> Monitor & Printer
-      active.filter((d) => d.category === 'Komputer').forEach((pc) => {
-        const src = nodeMap.get(String(pc.id));
-        [...arr(pc.connected_monitors), ...arr(pc.connected_printers)].forEach((perId) => {
-          const dst = nodeMap.get(String(perId));
-          if (src && dst) edges.push({ from: src, to: dst, kind: 'io' });
-        });
-      });
-
-      return { nodes, edges };
-    }
-
-    function renderTopology() {
-      const alertFilter = document.getElementById('alertFilter').value;
-      const { nodes, edges } = buildCleanSwimlaneLayout();
-
-      const visibleIds = new Set(
-        nodes.filter((n) => {
-          if (alertFilter === 'ALL') return true;
-          if (alertFilter === 'DUE') return n.upsState.level === 'DUE' || n.upsState.level === 'OVERDUE';
-          if (alertFilter === 'OVERDUE') return n.upsState.level === 'OVERDUE';
-          return true;
-        }).map((n) => n.id)
-      );
-
-      const dueCount = nodes.filter((n) => n.upsState.level === 'DUE').length;
-      const overdueCount = nodes.filter((n) => n.upsState.level === 'OVERDUE').length;
-      document.getElementById('summaryText').textContent =
-        `${nodes.length} unit • ${dueCount} perlu cek (orange) • ${overdueCount} kelamaan (merah)`;
-
-      const edgesLayer = document.getElementById('edgesLayer');
-      edgesLayer.innerHTML = edges.map((e) => {
-        const x1 = e.from.col < e.to.col ? e.from.x + e.from.w : e.from.x;
-        const y1 = e.from.y + e.from.h / 2;
-        const x2 = e.from.col < e.to.col ? e.to.x : e.to.x + e.to.w;
-        const y2 = e.to.y + e.to.h / 2;
-        const midX = (x1 + x2) / 2;
-
-        let stroke = '#94a3b8';
-        let dash = '';
-        if (e.kind === 'ups') {
-          stroke = e.state === 'OVERDUE' ? '#dc2626' : e.state === 'DUE' ? '#ea580c' : '#10b981';
-          dash = 'stroke-dasharray="6 4"';
-        } else if (e.kind === 'panel') {
-          stroke = '#6366f1';
-        }
-
-        const opacity = visibleIds.has(e.from.id) || visibleIds.has(e.to.id) ? 0.75 : 0.15;
-        return `<path d="M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}" fill="none" stroke="${stroke}" stroke-width="2" ${dash} opacity="${opacity}" />`;
-      }).join('');
-
-      const nodesLayer = document.getElementById('nodesLayer');
-      nodesLayer.innerHTML = nodes.map((n) => {
-        const p = paletteForState(n.upsState.level);
-        const opacity = visibleIds.has(n.id) ? 1 : 0.25;
-        const selRing = selectedId === n.id ? 'stroke-width="3.5"' : 'stroke-width="1.75"';
-
+      mobileEl.innerHTML = rows.map(({ dev, state }) => {
+        const borderClass = state.level === 'OVERDUE' ? 'border-rose-300 bg-rose-50/30' : state.level === 'DUE' ? 'border-orange-300 bg-orange-50/30' : 'border-slate-200 bg-white';
         return `
-          <g transform="translate(${n.x}, ${n.y})" opacity="${opacity}" onclick="selectNode('${n.id}')" class="cursor-pointer">
-            <rect width="${n.w}" height="${n.h}" rx="14" fill="${p.card}" stroke="${p.border}" ${selRing} />
-            <rect x="12" y="12" width="108" height="22" rx="6" fill="#eef2ff" />
-            <text x="18" y="27" fill="#3730a3" font-size="11" font-weight="800" font-family="monospace">${escapeXml((n.dev.code || 'NO-CODE').slice(0, 14))}</text>
-
-            <rect x="${n.w - 118}" y="12" width="106" height="22" rx="6" fill="${p.badgeBg}" />
-            <text x="${n.w - 65}" y="27" text-anchor="middle" fill="${p.badgeText}" font-size="10" font-weight="800">${escapeXml(n.upsState.label)}</text>
-
-            <text x="12" y="52" fill="${p.text}" font-size="13" font-weight="700">${escapeXml((n.dev.name || '').slice(0, 34))}</text>
-            <text x="12" y="67" fill="#64748b" font-size="11">${escapeXml(`${n.dev.category} • ${n.dev.location || '-'}`)}</text>
-          </g>
+          <article class="rounded-2xl border ${borderClass} p-4 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="font-mono text-xs font-black px-2 py-0.5 rounded bg-indigo-600 text-white">${esc(dev.code || 'TANPA LABEL')}</span>
+                <h2 class="text-sm font-extrabold text-slate-900 mt-1">${esc(dev.name)}</h2>
+                <p class="text-xs text-slate-600">${esc(dev.category)} • ${esc(dev.location || '-')} • PIC: ${esc(dev.pic || '-')}</p>
+              </div>
+              ${badgeHtml(state)}
+            </div>
+            <div class="text-xs text-slate-600 flex flex-wrap justify-between gap-1">
+              <span>UPS: <strong>${state.upsDev ? esc(`${state.upsDev.code || ''} ${state.upsDev.name}`) : (dev.ups_status || '-')}</strong></span>
+              <span>Cek: <strong>${esc(formatDateId(state.lastDate))}</strong></span>
+            </div>
+            <button onclick="markChecked('${esc(dev.id)}')" class="w-full min-h-[42px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+              Tandai Sudah Dicek Hari Ini
+            </button>
+          </article>
         `;
       }).join('');
 
-      applyTransform();
+      tableEl.innerHTML = rows.map(({ dev, state }) => `
+        <tr class="hover:bg-slate-50/80">
+          <td class="py-3.5 px-5">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-xs font-black px-2 py-0.5 rounded bg-indigo-100 text-indigo-950 border border-indigo-200">${esc(dev.code || 'TANPA LABEL')}</span>
+              <span class="text-xs font-semibold text-slate-500">${esc(dev.category)}</span>
+            </div>
+            <div class="font-bold text-slate-900 mt-1">${esc(dev.name)}</div>
+          </td>
+          <td class="py-3.5 px-4">
+            <div class="font-semibold text-slate-800">${esc(dev.location || '-')}</div>
+            <div class="text-xs text-slate-500">PIC: ${esc(dev.pic || '-')}</div>
+          </td>
+          <td class="py-3.5 px-4 text-xs text-slate-700">
+            ${state.upsDev ? `<strong>${esc(state.upsDev.code || '')}</strong> ${esc(state.upsDev.name)}` : esc(dev.ups_status || '-')}
+          </td>
+          <td class="py-3.5 px-4 text-xs font-semibold text-slate-700">${esc(formatDateId(state.lastDate))}</td>
+          <td class="py-3.5 px-4">${badgeHtml(state)}</td>
+          <td class="py-3.5 px-5 text-right">
+            <button onclick="markChecked('${esc(dev.id)}')" class="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+              Cek Hari Ini
+            </button>
+          </td>
+        </tr>
+      `).join('');
+
       lucide.createIcons();
     }
 
-    function applyTransform() {
-      document.getElementById('viewport').setAttribute('transform', `translate(${pan.x},${pan.y}) scale(${pan.scale})`);
-      document.getElementById('zoomLabel').textContent = `${Math.round(pan.scale * 100)}%`;
-    }
-
-    function zoomBy(factor) {
-      pan.scale = Math.min(1.8, Math.max(0.35, pan.scale * factor));
-      applyTransform();
-    }
-
-    function fitToScreen() {
-      pan = { x: 36, y: 56, scale: window.innerWidth < 640 ? 0.55 : 0.95 };
-      applyTransform();
-    }
-
-    const svg = document.getElementById('topoSvg');
-    svg.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('g[onclick]')) return;
-      isPanning = true;
-      startPan = { x: e.clientX - pan.x, y: e.clientY - pan.y };
-    });
-    window.addEventListener('pointermove', (e) => {
-      if (!isPanning) return;
-      pan.x = e.clientX - startPan.x;
-      pan.y = e.clientY - startPan.y;
-      applyTransform();
-    });
-    window.addEventListener('pointerup', () => { isPanning = false; });
-
-    function selectNode(id) {
-      selectedId = id;
-      const dev = byId(id);
+    async function markChecked(deviceId) {
+      const dev = byId(deviceId);
       if (!dev) return;
-      const upsState = getUpsState(dev);
-
-      document.getElementById('inspCode').textContent = dev.code || 'TANPA LABEL';
-      document.getElementById('inspCat').textContent = dev.category;
-      document.getElementById('inspName').textContent = dev.name;
-      document.getElementById('inspMeta').textContent = `${dev.location || '-'} • PIC: ${dev.pic || '-'} • Status: ${dev.status}`;
-
-      const box = document.getElementById('inspUpsBox');
-      box.className = 'p-3 rounded-xl border text-xs space-y-1 ' + (
-        upsState.level === 'OVERDUE' ? 'bg-rose-50 border-rose-300 text-rose-900' :
-        upsState.level === 'DUE' ? 'bg-orange-50 border-orange-300 text-orange-900' :
-        'bg-emerald-50 border-emerald-200 text-emerald-900'
-      );
-      const upsUnit = dev.ups_id ? byId(dev.ups_id) : null;
-      box.innerHTML = `
-        <div><strong>Durasi Cek UPS:</strong> ${escapeXml(upsState.label)}</div>
-        <div><strong>UPS Terhubung:</strong> ${upsUnit ? escapeXml(`${upsUnit.code || ''} - ${upsUnit.name}`) : 'Tidak ada'}</div>
-      `;
-
-      const relIds = [
-        ...arr(dev.panel_devices),
-        ...arr(dev.connected_monitors),
-        ...arr(dev.connected_printers)
-      ];
-      const relUnits = relIds.map(byId).filter(Boolean);
-      document.getElementById('inspRelBox').innerHTML = relUnits.length
-        ? `<strong>Relasi (${relUnits.length}):</strong><br/>` + relUnits.map((u) => `• ${escapeXml(u.code || '-')} — ${escapeXml(u.name)}`).join('<br/>')
-        : 'Tidak ada perangkat anak yang terhubung.';
-
-      const btn = document.getElementById('markCheckedBtn');
-      const isPrimary = dev.category === 'Komputer' || dev.category === 'Panel';
-      btn.classList.toggle('hidden', !isPrimary);
-      btn.onclick = () => markUpsChecked(dev);
-
-      document.getElementById('inspector').classList.remove('hidden');
-      renderTopology();
-    }
-
-    function closeInspector() {
-      selectedId = null;
-      document.getElementById('inspector').classList.add('hidden');
-      renderTopology();
-    }
-
-    async function markUpsChecked(dev) {
+      const nowIso = new Date().toISOString();
       const payload = {
         ...dev,
         ups_status: 'UPS Normal',
-        ups_last_checked: new Date().toISOString(),
-        new_logs: [{ action_type: 'UPS', summary: 'UPS ditandai sudah dicek & normal dari Topologi' }]
+        ups_last_checked: nowIso,
+        new_logs: [{ action_type: 'UPS', summary: 'Pengecekan durasi UPS diverifikasi normal hari ini' }]
       };
       const res = await fetch(API_ENDPOINT, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      if (res.ok) {
-        await loadDevices();
-        selectNode(dev.id);
+      if (!res.ok) {
+        showToast('Gagal menyimpan pengecekan UPS.');
+        return;
       }
+      await loadDevices();
+      showToast(`${dev.code || dev.name} ditandai sudah dicek hari ini.`);
     }
 
     async function loadDevices() {
@@ -422,10 +300,10 @@
       const json = await res.json();
       devices = json.devices || [];
       populateLocations();
-      renderTopology();
+      render();
     }
 
-    fitToScreen();
+    lucide.createIcons();
     loadDevices();
   </script>
 </body>
