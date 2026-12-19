@@ -322,7 +322,7 @@
     </div>
   </div>
 
-  <!-- MODAL ALASAN DISERVICE -->
+  <!-- MODAL ALASAN DISERVICE (Tetap tersedia via Edit / Dropdown Status) -->
   <div id="serviceReasonModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-cyan-50/70">
@@ -1293,10 +1293,6 @@
           <span>Alasan Service: ${escapeHtml(reason)}</span>
         </div>
       `;
-    }
-
-    function buildRelatedServiceHtml() {
-      return '';
     }
 
     function getLoanTypeLabel(loanType) {
@@ -2559,13 +2555,13 @@
           </div>
           <div class="flex items-center gap-2 shrink-0 flex-wrap">
             ${
-              item.status !== 'Service' && item.status !== 'Disposal'
+              item.status !== 'Service' && item.status !== 'Rusak' && item.status !== 'Disposal'
                 ? `<button
                     type="button"
-                    onclick="openServiceReasonModal('${safeId}');"
-                    class="flex-1 sm:flex-initial min-h-[40px] px-3 py-2 text-xs font-bold text-cyan-900 bg-cyan-50 hover:bg-cyan-100 border border-cyan-300 rounded-xl transition"
+                    onclick="quickUpdateStatus('${safeId}', 'Rusak');"
+                    class="flex-1 sm:flex-initial min-h-[40px] px-3 py-2 text-xs font-bold text-rose-900 bg-rose-50 hover:bg-rose-100 border border-rose-300 rounded-xl transition"
                   >
-                    Diservice
+                    Rusak
                   </button>`
                 : ''
             }
@@ -2696,9 +2692,9 @@
         `;
       } else {
         quickButtonsHtml += `
-          <button type="button" onclick="openServiceReasonModal('${safeId}')" class="min-h-[42px] px-3.5 py-2 text-xs font-bold text-cyan-900 bg-cyan-50 hover:bg-cyan-100 border border-cyan-300 rounded-xl inline-flex items-center gap-1.5 transition">
-            <i data-lucide="wrench" class="w-4 h-4 text-cyan-700"></i>
-            <span>Diservice</span>
+          <button type="button" onclick="quickUpdateStatus('${safeId}', 'Rusak')" class="min-h-[42px] px-3.5 py-2 text-xs font-bold text-rose-900 bg-rose-50 hover:bg-rose-100 border border-rose-300 rounded-xl inline-flex items-center gap-1.5 transition">
+            <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-700"></i>
+            <span>Rusak</span>
           </button>
           <button type="button" onclick="quickUpdateStatus('${safeId}', 'Disposal')" class="min-h-[42px] px-3.5 py-2 text-xs font-bold text-slate-800 bg-slate-200/80 hover:bg-slate-300 border border-slate-400 rounded-xl inline-flex items-center gap-1.5 transition">
             <i data-lucide="archive-x" class="w-4 h-4 text-slate-700"></i>
