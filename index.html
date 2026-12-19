@@ -35,15 +35,7 @@
           <i data-lucide="network" class="w-5 h-5 lg:w-6 lg:h-6"></i>
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-2
-           <a
-              href="cek-ups.html"
-              title="Pantau durasi pengecekan UPS"
-              class="min-h-[42px] inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-xl transition active:scale-95 shrink-0"
-            >
-              <i data-lucide="battery-charging" class="w-4 h-4 text-amber-700"></i>
-              <span>Cek UPS</span>
-            </a>
+          <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-xl lg:text-2xl font-extrabold text-slate-900 leading-tight tracking-tight truncate">InfraTrack ID</h1>
             <span id="pwaInstalledBadge" class="hidden text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">App</span>
           </div>
@@ -58,6 +50,15 @@
         </div>
 
         <div class="flex items-center gap-2">
+          <a
+            href="cek-ups.html"
+            title="Pantau durasi pengecekan UPS"
+            class="min-h-[42px] inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-xl transition active:scale-95 shrink-0"
+          >
+            <i data-lucide="battery-charging" class="w-4 h-4 text-amber-700"></i>
+            <span>Cek UPS</span>
+          </a>
+
           <button
             type="button"
             id="installAppBtn"
@@ -1294,66 +1295,8 @@
       `;
     }
 
-    function getRelatedServiceUnits(device, visited = new Set()) {
-      if (!device || !device.id) return [];
-      const devId = String(device.id);
-      if (visited.has(devId)) return [];
-      visited.add(devId);
-
-      const results = new Map();
-
-      function addCandidate(item, relation) {
-        if (!item || !item.id) return;
-        const itemId = String(item.id);
-        if (itemId === devId) return;
-        if (item.status === 'Service' && !results.has(itemId)) {
-          results.set(itemId, { device: item, relation });
-        }
-      }
-
-      if (device.ups_id) {
-        addCandidate(getDeviceById(device.ups_id), 'UPS Terhubung');
-      }
-
-      if (device.category === 'Komputer') {
-        normalizeIdArray(device.connected_monitors).forEach((id) => addCandidate(getDeviceById(id), 'Monitor'));
-        normalizeIdArray(device.connected_printers).forEach((id) => addCandidate(getDeviceById(id), 'Printer'));
-      }
-
-      if (device.category === 'Panel') {
-        const innerIds = normalizeIdArray(device.panel_devices);
-        innerIds.forEach((id) => {
-          const inner = getDeviceById(id);
-          if (!inner) return;
-          addCandidate(inner, `Isi Panel (${inner.category})`);
-          if (inner.ups_id) {
-            addCandidate(getDeviceById(inner.ups_id), `UPS ${inner.category}`);
-          }
-          if (inner.category === 'Komputer') {
-            getRelatedServiceUnits(inner, visited).forEach(({ device: nestedDev, relation }) => {
-              addCandidate(nestedDev, `${relation} di ${formatDisplayCode(inner.code)}`);
-            });
-          }
-        });
-      }
-
-      return Array.from(results.values());
-    }
-
-    // Keterangan/badge service di bawah nama PC & Panel dinonaktifkan sesuai permintaan
     function buildRelatedServiceHtml() {
       return '';
-    }
-
-    function getHostsUsingUps(upsId) {
-      const targetId = String(upsId || '').trim();
-      if (!targetId) return [];
-      return devices.filter(
-        (d) =>
-          PRIMARY_CATEGORIES.includes(d.category) &&
-          d.status !== 'Disposal' &&
-          String(d.ups_id || '').trim() === targetId
-      );
     }
 
     function getLoanTypeLabel(loanType) {
@@ -1743,7 +1686,6 @@
       renderViews();
     }
 
-    // PC dan Panel tetap masuk kategori UPS Rusak jika UPS-nya Rusak ATAU sedang Service
     function hasBrokenUpsOnPrimaryDevice(device) {
       if (!PRIMARY_CATEGORIES.includes(device.category)) return false;
       if (device.status === 'Disposal') return false;
@@ -2488,7 +2430,6 @@
       document.getElementById('serviceReasonModal').classList.add('hidden');
     }
 
-    // Menyimpan status Service + alasan di log saja (tidak menumpuk di Catatan Tambahan)
     async function submitServiceReason(e) {
       e.preventDefault();
       const deviceId = String(document.getElementById('serviceTargetDeviceId').value || '').trim();
